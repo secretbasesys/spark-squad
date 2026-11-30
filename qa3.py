@@ -20,7 +20,9 @@ with sync_playwright() as p:
         page.wait_for_timeout(600)
         page.screenshot(path=f"{OUT}/{TAG}_{w}_title.png")
         page.click('#btn-start'); page.wait_for_timeout(400)
-        page.click('#btn-launch') if page.locator('#btn-launch').count() else None; page.wait_for_timeout(400)
+        page.click('#btn-launch') if page.locator('#btn-launch').count() else None; page.wait_for_timeout(500)
+        if page.locator('#mbox [data-x="ok"]').count():
+            page.evaluate('''()=>{const b=document.querySelector('#mbox [data-x="ok"]'); if(b) b.click();}'''); page.wait_for_timeout(300)
         page.screenshot(path=f"{OUT}/{TAG}_{w}_map.png")
         page.click('#btn-enter'); page.wait_for_timeout(400)
         page.screenshot(path=f"{OUT}/{TAG}_{w}_brief.png")

@@ -1254,7 +1254,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.5.0';
+  D.VERSION = '3.6.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -4622,7 +4622,7 @@ window.SS = window.SS || {};
 
   /* ---------------- 저장 ---------------- */
   function loadSave() {
-    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0, rushBest: 0, rushClears: 0, shopBuys: 0, scrapBest: 0, seedLog: [], shards: 0, meta: {}, history: [] };
+    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0, rushBest: 0, rushClears: 0, shopBuys: 0, scrapBest: 0, seedLog: [], shards: 0, meta: {}, history: [], mapHint: false };
     try {
       var s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
       for (var k in d) if (s[k] === undefined) s[k] = d[k];
@@ -5010,6 +5010,19 @@ window.SS = window.SS || {};
     }
     $('btn-map-menu').onclick = function () { SS.audio.play('click'); showSettings(); };
     scheduleRunSave();
+    if (!save.mapHint && run.mode !== 'rush') {
+      save.mapHint = true; persist();
+      (function () {
+        modal('<div class="mhead"><div class="mtitle"><small>OPERATION MAP</small>경로를 고르세요</div></div>' +
+          '<div class="mbody"><p>섹터마다 <b>01 · 02 · 03 · BOSS</b> 네 단계가 있고, 단계마다 갈래가 있습니다.</p>' +
+          '<div class="objrow" style="margin-top:.35rem"><span class="dot"></span><b>01·02</b> 일반 전투 / 정예전 / 사건 — 정예는 위험하지만 스크랩 2배</div>' +
+          '<div class="objrow" style="margin-top:.25rem"><span class="dot"></span><b>03</b> 스크랩 상점 / 정비소 — 전투 없이 보급</div>' +
+          '<div class="objrow" style="margin-top:.25rem"><span class="dot"></span><b>BOSS</b> 섹터 보스</div>' +
+          '<div class="tipbox">금색으로 빛나는 노드를 탭하면 그 경로로 진행합니다. 지나간 섹터는 선택한 경로만 남습니다.</div></div>' +
+          '<div class="mfoot"><button class="btn primary" data-x="ok">알겠습니다</button></div>',
+          { ok: function () { closeModal(); } });
+      })();
+    }
   }
 
   function openNode(node) {

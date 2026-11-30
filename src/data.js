@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.5.0';
+  D.VERSION = '3.6.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
