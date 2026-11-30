@@ -771,6 +771,8 @@ img { -webkit-user-drag: none; }
 .warnTile.ice { fill: rgba(140, 220, 255, .14); stroke: rgba(160, 225, 255, .8); }
 .warnT { fill: #ffe0b0; font-size: 17px; font-weight: 900; text-anchor: middle; }
 
+.chainArc { stroke: #c3b0ff; stroke-width: 5; fill: none; stroke-linecap: round; filter: drop-shadow(0 0 7px #8f6bff); animation: chainFade .4s linear forwards; }
+@keyframes chainFade { 0% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
 .beamSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 29; pointer-events: none; overflow: visible; }
 .beam { fill: none; stroke: #ff6a4a; stroke-width: 10; stroke-linecap: round; opacity: .85; filter: drop-shadow(0 0 8px rgba(255, 90, 60, .9)); animation: beamfade .45s ease-out forwards; }
 .beamCircle { fill: rgba(255, 120, 80, .35); stroke: #ff8a6a; stroke-width: 6; animation: beamfade .45s ease-out forwards; }
@@ -1006,7 +1008,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '1.9.0';
+  D.VERSION = '1.12.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1057,6 +1059,12 @@ window.SS = window.SS || {};
       tag: '#ffd24a', skills: ['leap', 'drive'],
       line: '제트팩으로 뛰어올라 착지 충격파를 뿌린다.',
       bio: '격납고에서 잠들어 있던 시험기. 1섹터를 넘기면 합류한다.'
+    },
+    volt: {
+      id: 'volt', name: '볼트', call: 'VOLT', role: '전격 연쇄', hp: 5, move: 2, art: 'u_volt',
+      tag: '#8f7bff', skills: ['chain', 'arc'],
+      line: '번개 사슬로 적을 엮어 연쇄 피해를 넘기고 밀어낸다.',
+      bio: '송전탑 수리용 감전 정비기. 등에 진 테슬라 코일이 아직 과충전 상태다.'
     }
   };
 
@@ -1121,6 +1129,22 @@ window.SS = window.SS || {};
       charges: 2, dmg: 1, push: 1,
       desc: '일직선으로 돌진해 지나치는 적을 모두 밀치고 피해를 줍니다.',
       lv: [{ dmg: 1, text: '피해 1 · 관통 돌진' }, { dmg: 2, text: '피해 2 · 관통 돌진' }, { dmg: 3, range: 4, text: '피해 3 · 사거리 4 돌진' }]
+    },
+    chain: {
+      id: 'chain', name: '연쇄 번개', pilot: 'volt', kind: 'chain', range: 3, need: 'enemy', dirs: 'free',
+      charges: 3, dmg: 1, push: 1, links: 2,
+      desc: '사거리 안의 적을 감전시키고, 그 적과 가까운 적 2기까지 번개가 연쇄합니다. 연쇄된 적은 밀려납니다.',
+      lv: [{ dmg: 1, push: 1, links: 2, text: '피해 1 · 연쇄 2기 · 밀치기 1' },
+        { dmg: 2, push: 1, links: 2, text: '피해 2 · 연쇄 2기 · 밀치기 1' },
+        { dmg: 2, push: 1, links: 3, range: 4, text: '피해 2 · 연쇄 3기 · 사거리 4' }]
+    },
+    arc: {
+      id: 'arc', name: '감전 파동', pilot: 'volt', kind: 'burst', range: 2, need: 'self', dirs: 'cross',
+      charges: 2, dmg: 1, push: 1, pin: 1,
+      desc: '십자 2칸 안의 모든 적을 감전시켜 피해와 밀치기, 1턴 이동 불릉으로 묶습니다.',
+      lv: [{ dmg: 1, push: 1, pin: 1, text: '피해 1 · 밀치기 1 · 감전 1턴' },
+        { dmg: 2, push: 1, pin: 1, text: '피해 2 · 밀치기 1 · 감전 1턴' },
+        { dmg: 2, push: 2, pin: 2, text: '피해 2 · 밀치기 2 · 감전 2턴' }]
     }
   };
 
@@ -2047,6 +2071,12 @@ window.SS = window.SS || {};
           var su = unitAt(st, x, y);
           if (su && su.uid !== u.uid) out.push({ x: x, y: y });
         }
+      } else if (sk.kind === 'chain') {
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          if (Math.abs(x - u.x) + Math.abs(y - u.y) > sk.range) continue;
+          var cu0 = unitAt(st, x, y);
+          if (cu0 && cu0.side === 'enemy') out.push({ x: x, y: y });
+        }
       } else if (sk.kind === 'leap') {
         for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
           if (Math.abs(x - u.x) + Math.abs(y - u.y) > sk.range) continue;
@@ -2135,7 +2165,43 @@ window.SS = window.SS || {};
       emit(st, { type: 'burst', x: u.x, y: u.y, r: sk.range, skill: sid });
       hit.forEach(function (h) {
         dealDamage(st, h.u, sk.dmg, { cause: 'attack' });
-        if (h.u.alive) pushChain(st, h.u, h.dir, sk.push + pushBonus);
+        if (h.u.alive) {
+          if (sk.pin) {
+            h.u.pin = sk.pin;
+            emit(st, { type: 'lock', x: h.u.x, y: h.u.y, uid: h.u.uid });
+          }
+          pushChain(st, h.u, h.dir, sk.push + pushBonus);
+        }
+      });
+    } else if (sk.kind === 'chain') {
+      // 사슬: 대상 → 가까운 적 순으로 번개가 넘어간다. 각 지점에서 1칸 밀치기.
+      var links = sk.links || 2;
+      var seq = [tunit], seenU = {};
+      seenU[tunit.uid] = 1;
+      emit(st, { type: 'chain', x: u.x, y: u.y, x2: tunit.x, y2: tunit.y, skill: sid });
+      var last = tunit;
+      for (var li = 0; li < links; li++) {
+        var cand = null, bestD = 99;
+        var pool = foes(st);
+        for (var pi = 0; pi < pool.length; pi++) {
+          var f = pool[pi];
+          if (seenU[f.uid]) continue;
+          var dd0 = Math.abs(f.x - last.x) + Math.abs(f.y - last.y);
+          if (dd0 <= 2 && dd0 < bestD) { bestD = dd0; cand = f; }
+        }
+        if (!cand) break;
+        seenU[cand.uid] = 1;
+        emit(st, { type: 'chain', x: last.x, y: last.y, x2: cand.x, y2: cand.y, skill: sid });
+        seq.push(cand);
+        last = cand;
+      }
+      seq.forEach(function (t, ti) {
+        var dmg0 = sk.dmg - (ti > 0 ? 1 : 0);
+        dealDamage(st, t, Math.max(1, dmg0), { cause: 'attack' });
+        if (t.alive) {
+          var from = ti === 0 ? u : seq[ti - 1];
+          pushChain(st, t, dirTo(from, t), sk.push + pushBonus);
+        }
       });
     } else if (sk.kind === 'swap') {
       emit(st, { type: 'warp', x: u.x, y: u.y, x2: action.x, y2: action.y, skill: sid });
@@ -2970,6 +3036,11 @@ window.SS = window.SS || {};
       } else if (ev.type === 'warp' || ev.type === 'leap') {
         spark(ev.x, ev.y, '#c79bff', 10);
         spark(ev.x2 !== undefined ? ev.x2 : ev.to.x, ev.y2 !== undefined ? ev.y2 : ev.to.y, '#c79bff', 10);
+      } else if (ev.type === 'chain') {
+        chainFx(ev);
+        spark(ev.x, ev.y, '#c3b0ff', 6);
+        spark(ev.x2, ev.y2, '#c3b0ff', 8);
+        shake = Math.max(shake, 3);
       } else if (ev.type === 'enrage') {
         burstRing(ev.x, ev.y, '#ff5a3c');
         spark(ev.x, ev.y, '#ff7a4a', 16);
@@ -2990,6 +3061,28 @@ window.SS = window.SS || {};
       setTimeout(function () { $wrap.classList.remove('shake'); }, 260);
     }
   };
+
+  function chainFx(ev) {
+    if (!$fx) return;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 600 600');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('class', 'beamSvg');
+    var x1 = ev.x * CELL + CELL / 2, y1 = ev.y * CELL + CELL / 2;
+    var x2 = ev.x2 * CELL + CELL / 2, y2 = ev.y2 * CELL + CELL / 2;
+    var dx = x2 - x1, dy = y2 - y1;
+    var d = 'M' + x1 + ' ' + y1;
+    var n = 5;
+    for (var i = 1; i <= n; i++) {
+      var t = i / n;
+      var px = x1 + dx * t + (i < n ? (Math.random() - 0.5) * 34 : 0);
+      var py = y1 + dy * t + (i < n ? (Math.random() - 0.5) * 34 : 0);
+      d += 'L' + px.toFixed(1) + ' ' + py.toFixed(1);
+    }
+    svg.innerHTML = '<path class="chainArc" d="' + d + '"/>';
+    $fx.appendChild(svg);
+    setTimeout(function () { if (svg.parentNode) svg.parentNode.removeChild(svg); }, 420);
+  }
 
   function beamFx(ev) {
     if (!$fx) return;
@@ -3481,7 +3574,7 @@ window.SS = window.SS || {};
     if (save.dailyBest) parts.push('도전 최고 ' + save.dailyBest + '턴');
     best.textContent = parts.length ? parts.join('  ·  ') : '첫 작전을 시작하세요';
     var ts = $('titleSquad');
-    if (ts) ts.innerHTML = ['ram', 'hook', 'swap', 'pin', 'nova'].map(function (k) {
+    if (ts) ts.innerHTML = ['ram', 'hook', 'swap', 'pin', 'nova', 'volt'].map(function (k) {
       return '<img src="' + SS.asset(D.PILOTS[k].art) + '" alt="' + D.PILOTS[k].name + '">';
     }).join('');
     $('btn-continue').onclick = function () {
@@ -3515,7 +3608,7 @@ window.SS = window.SS || {};
 
   function showRoster() {
     var picked = ['ram', 'hook', 'swap'];
-    var keys = ['ram', 'hook', 'swap', 'pin'];
+    var keys = ['ram', 'hook', 'swap', 'pin', 'nova', 'volt'];
     function cardHtml(k) {
       var p = D.PILOTS[k], on = picked.indexOf(k) >= 0;
       return '<button class="pick' + (on ? ' on' : '') + '" data-p="' + k + '">' +
@@ -3537,7 +3630,7 @@ window.SS = window.SS || {};
     }
     var box = modal('<div class="mhead"><div><div class="mtitle"><small>SQUAD</small>분대 편성</div></div>' +
       '<button class="iconBtn" data-x="close">✕</button></div>' +
-      '<div class="mbody"><p>이번 작전에 데려갈 기체 <b>3기</b>를 고르세요. 1섹터를 돌파하면 <b>노바</b>가 합류합니다.</p>' +
+      '<div class="mbody"><p><b>6기 중 3기</b>를 골라 출격하세요. 1섹터를 돌파하면 <b>노바</b>가 합류합니다(이미 편성했다면 합류하지 않음).</p>' +
       '<div class="roster">' + keys.map(cardHtml).join('') + '</div>' +
       '<div class="tipbox">' + D.TIPS[0] + '</div></div>' +
       '<div class="mfoot"><button class="btn ghost" data-x="close">취소</button><button class="btn primary" id="btn-launch">출격</button></div>');
@@ -4251,6 +4344,7 @@ window.SS = window.SS || {};
     if (has('block')) setTimeout(function () { SS.audio.play('block'); }, 200);
     if (has('spawn')) setTimeout(function () { SS.audio.play('spawn'); }, 200);
     if (has('enrage')) setTimeout(function () { SS.audio.play('enrage'); }, 260);
+    if (has('chain')) setTimeout(function () { SS.audio.play('chain'); }, 120);
   }
 
   function showBossIntro(mission) {
@@ -4535,7 +4629,7 @@ window.SS = window.SS || {};
     } else if (tab === 'pilot') {
       body = '<div class="cdx-grid">' + Object.keys(D.PILOTS).map(function (k) {
         var p = D.PILOTS[k];
-        var unlocked = (k === 'nova' && save.ach.nova) || k !== 'nova';
+        var unlocked = true;
         return '<div class="cdx' + (unlocked ? '' : ' locked') + '">' +
           (unlocked ? '<img src="' + SS.asset(p.art) + '" alt="">' : '<span class="lockicon">?</span>') +
           '<div><div class="cn">' + (unlocked ? p.name : '???') + '</div><div class="cd">' + (unlocked ? p.line : '1섹터를 돌파하면 합류합니다.') + '</div></div></div>';
