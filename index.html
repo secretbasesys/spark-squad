@@ -103,7 +103,7 @@ img { -webkit-user-drag: none; }
   background:
     linear-gradient(180deg, rgba(5, 8, 15, .96) 0%, rgba(5, 8, 15, .55) 26%, rgba(5, 8, 15, .12) 52%, rgba(5, 8, 15, .72) 78%, rgba(5, 8, 15, .97) 100%);
 }
-.t-inner { position: relative; z-index: 2; padding: 6vh 1.4rem 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.t-inner { position: relative; z-index: 2; padding: 13vh 1.4rem 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .t-kicker {
   font-size: .62rem; letter-spacing: .34em; font-weight: 800; color: var(--amber);
   border: 1px solid rgba(242, 178, 63, .55); padding: .3rem .6rem; margin-bottom: .5rem;
@@ -200,7 +200,7 @@ img { -webkit-user-drag: none; }
 .hud .iconBtn.endbtn:disabled { background: #22365d; color: var(--muted); border-color: var(--line); }
 .hud .iconBtn svg { width: .95rem; height: .95rem; }
 
-.field { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: .5rem; overflow: hidden; }
+.field { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: .5rem; overflow: hidden; }
 .boardWrap { position: relative; width: 100%; max-width: 100%; }
 .boardWrap.shake { animation: shake .24s linear; }
 .board {
@@ -328,6 +328,7 @@ img { -webkit-user-drag: none; }
 
 /* 예고선·오버레이 */
 #overlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+#overlayTop { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; overflow: visible; }
 .tel { fill: rgba(255, 66, 52, .17); stroke: rgba(255, 96, 78, .8); stroke-width: 2; stroke-dasharray: 7 5; animation: telpulse 1.4s ease-in-out infinite; }
 .telArrow { fill: none; stroke: rgba(255, 140, 118, .9); stroke-width: 4; stroke-linecap: square; stroke-linejoin: miter; }
 .telDmg { fill: #ffd9c8; font-size: 20px; font-weight: 900; font-family: var(--sans); text-anchor: middle; }
@@ -526,7 +527,8 @@ img { -webkit-user-drag: none; }
   .hud-mis { font-size: 1rem; }
   .p-left { display: block; grid-column: 1; grid-row: 2; border-right: 2px solid var(--line); background: rgba(10, 18, 32, .6); min-height: 0; }
   .p-right { display: block; grid-column: 3; grid-row: 2; border-left: 2px solid var(--line); background: rgba(10, 18, 32, .6); min-height: 0; }
-  .field { grid-column: 2; grid-row: 2; padding: .8rem; }
+  .field { grid-column: 2; grid-row: 2; padding: .8rem; justify-content: center; }
+  .tip-line { display: none; }
   .dock { grid-column: 2; grid-row: 3; padding: .55rem .8rem; }
   .squad-strip { display: none; }
   .act-panel { margin-top: 0; }
@@ -610,6 +612,40 @@ img { -webkit-user-drag: none; }
   background: #0a1424; border: 1px solid var(--line); color: #43536f; font-weight: 900; font-size: .9rem;
 }
 
+.t-squad { display: flex; gap: .1rem; margin-bottom: .7rem; filter: drop-shadow(0 6px 12px rgba(0,0,0,.7)); }
+.t-squad img { width: clamp(2.6rem, 12vw, 3.6rem); height: clamp(2.6rem, 12vw, 3.6rem); object-fit: contain; image-rendering: pixelated; animation: titlebob 3.4s ease-in-out infinite; }
+.t-squad img:nth-child(2) { animation-delay: .4s; }
+.t-squad img:nth-child(3) { animation-delay: .8s; }
+.t-squad img:nth-child(4) { animation-delay: 1.2s; }
+@keyframes titlebob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* 모바일 전장 피드 */
+.tip-line {
+  margin-top: auto; padding: .35rem .2rem 0; font-size: .58rem; line-height: 1.45;
+  color: rgba(160, 178, 208, .8); text-align: center; font-weight: 700; word-break: keep-all;
+}
+.tip-line b { color: var(--amber2); }
+.mob-feed { display: flex; gap: .3rem; width: 100%; max-width: 520px; margin-top: .45rem; overflow-x: auto; scrollbar-width: none; flex: 0 0 auto; }
+.mob-feed::-webkit-scrollbar { display: none; }
+.fchip {
+  display: flex; align-items: center; gap: .25rem; flex: 0 0 auto;
+  background: rgba(12, 20, 36, .92); border: 1px solid var(--line); border-radius: 3px;
+  padding: .12rem .35rem .12rem .18rem; font-family: var(--sans); color: var(--ink2); cursor: pointer;
+}
+.fchip img { width: 1.4rem; height: 1.4rem; object-fit: contain; image-rendering: pixelated; }
+.fchip .fn { font-size: .58rem; font-weight: 800; }
+.fchip .fd { font-size: .54rem; font-weight: 900; color: var(--red); }
+@media (min-width: 900px) { .mob-feed { display: none; } }
+
+.mob-log { width: 100%; max-width: 520px; margin-top: .5rem; display: flex; flex-direction: column; gap: .18rem; }
+.mob-log div { font-size: .6rem; color: var(--muted); font-weight: 700; line-height: 1.4; }
+.mob-log div b { color: var(--amber); font-weight: 900; margin-right: .25rem; }
+@media (min-width: 900px) { .mob-log { display: none; } }
+
+.pvMove { fill: none; stroke: #ffe6a8; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 12 9; animation: dashmove .6s linear infinite; }
+.pvMoveHead { fill: none; stroke: #ffe6a8; stroke-width: 6; stroke-linecap: square; }
+@keyframes dashmove { to { stroke-dashoffset: -21; } }
+
 </style>
 </head>
 <body>
@@ -620,6 +656,7 @@ img { -webkit-user-drag: none; }
     <div class="t-bg"></div>
     <div class="t-veil"></div>
     <div class="t-inner">
+      <div class="t-squad" id="titleSquad"></div>
       <div class="t-kicker">TACTICAL GRID · ROGUELITE · 6×6</div>
       <h1 class="t-logo"><span class="l1">스파크</span><span class="l2">스쿼드</span></h1>
       <p class="t-sub">밀치고, 당기고, 예고선을 뒤집어라.</p>
@@ -696,8 +733,12 @@ img { -webkit-user-drag: none; }
         <div id="coreEl"><div class="core-img"><img id="coreImg" alt="전력 코어"></div></div>
         <div id="units"></div>
         <svg id="overlay" viewBox="0 0 600 600" preserveAspectRatio="none"></svg>
+        <svg id="overlayTop" viewBox="0 0 600 600" preserveAspectRatio="none"></svg>
         <div id="fxLayer"></div>
       </div>
+      <div class="mob-feed" id="mobFeed"></div>
+      <div class="mob-log" id="mobLog"></div>
+      <div class="tip-line" id="tipLine"></div>
     </div>
 
     <aside class="p-right"><div class="p-inner" id="rightPanel"></div></aside>
@@ -1949,7 +1990,7 @@ window.SS = window.SS || {};
 
   var R = SS.R = {};
   var st = null;
-  var $board, $units, $ov, $fx, $wrap, $core;
+  var $board, $units, $ov, $ovTop, $fx, $wrap, $core;
   var unitEls = {};
 
   SS.asset = function (id) {
@@ -1961,6 +2002,7 @@ window.SS = window.SS || {};
     $board = document.getElementById('board');
     $units = document.getElementById('units');
     $ov = document.getElementById('overlay');
+    $ovTop = document.getElementById('overlayTop');
     $fx = document.getElementById('fxLayer');
     $wrap = document.getElementById('boardWrap');
     $core = document.getElementById('coreEl');
@@ -2146,7 +2188,8 @@ window.SS = window.SS || {};
   /* ---------------- 미리보기 ---------------- */
   R.drawPreview = function (pv, action) {
     var out = [];
-    if (!pv) { $ov.setAttribute('data-pv', ''); return; }
+    if (!$ovTop) return;
+    if (!pv) { $ovTop.innerHTML = ''; return; }
     var before = {};
     st.units.forEach(function (u) { before[u.uid] = u.hp; });
     var after = {};
@@ -2179,6 +2222,21 @@ window.SS = window.SS || {};
         out.push('<circle class="pvDot" cx="' + (action.x * CELL + CELL / 2) + '" cy="' + (action.y * CELL + CELL / 2) + '" r="13"/>');
       }
     }
+    // 밀림·이동 화살표 (위치 변화 추적)
+    Object.keys(before).forEach(function (uid) {
+      var u = E.byUid(st, +uid);
+      var a = after[uid];
+      if (!u || !a || a.hp <= 0) return;
+      if (u.x === a.x && u.y === a.y) return;
+      var x1 = u.x * CELL + CELL / 2, y1 = u.y * CELL + CELL / 2;
+      var x2 = a.x * CELL + CELL / 2, y2 = a.y * CELL + CELL / 2;
+      var ang = Math.atan2(y2 - y1, x2 - x1);
+      var hx = x2 - Math.cos(ang) * 26, hy = y2 - Math.sin(ang) * 26;
+      out.push('<path class="pvMove" d="M' + x1 + ' ' + y1 + 'L' + hx + ' ' + hy + '"/>');
+      out.push('<path class="pvMoveHead" d="M' + hx + ' ' + hy +
+        'L' + (hx - Math.cos(ang - 0.5) * 22) + ' ' + (hy - Math.sin(ang - 0.5) * 22) +
+        'M' + hx + ' ' + hy + 'L' + (hx - Math.cos(ang + 0.5) * 22) + ' ' + (hy - Math.sin(ang + 0.5) * 22) + '"/>');
+    });
     // 예고선 변화(고스트)
     var afterTele = E.telegraphMap(pv.after);
     var nowTele = E.telegraphMap(st);
@@ -2192,10 +2250,10 @@ window.SS = window.SS || {};
       var c = nowTele[k];
       out.push('<rect class="pvTel gone" x="' + (c.x * CELL + 6) + '" y="' + (c.y * CELL + 6) + '" width="' + (CELL - 12) + '" height="' + (CELL - 12) + '" rx="6"/>');
     });
-    $ov.innerHTML += '<g class="pvg">' + out.join('') + '</g>';
+    $ovTop.innerHTML = '<g class="pvg">' + out.join('') + '</g>';
   };
 
-  R.clearPreview = function () { drawTele(); };
+  R.clearPreview = function () { if ($ovTop) $ovTop.innerHTML = ''; drawTele(); };
 
   /* ---------------- 연출 ---------------- */
   R.fx = function (events) {
@@ -2427,6 +2485,10 @@ window.SS = window.SS || {};
     if (save.bestSector) parts.push('최고 섹터 ' + save.bestSector);
     if (save.dailyBest) parts.push('도전 최고 ' + save.dailyBest + '턴');
     best.textContent = parts.length ? parts.join('  ·  ') : '첫 작전을 시작하세요';
+    var ts = $('titleSquad');
+    if (ts) ts.innerHTML = ['ram', 'hook', 'swap', 'nova'].map(function (k) {
+      return '<img src="' + SS.asset(D.PILOTS[k].art) + '" alt="' + D.PILOTS[k].name + '">';
+    }).join('');
     $('btn-start').onclick = function () { SS.audio.play('click'); newRun(); };
     $('btn-codex').onclick = function () { SS.audio.play('click'); showCodex(); };
     $('btn-settings').onclick = function () { SS.audio.play('click'); showSettings(); };
@@ -2585,6 +2647,9 @@ window.SS = window.SS || {};
     R.sync();
     renderHUD();
     renderPanels();
+    renderFeed();
+    renderLog();
+    renderTip();
     renderDock();
     renderHighlights();
   }
@@ -2627,6 +2692,48 @@ window.SS = window.SS || {};
       '<div class="pr">' + d.role + ' · HP ' + u.hp + '/' + u.maxHp + ' · 이동 ' + u.move + '</div>' +
       '<div class="hpbar"><i style="width:' + (u.hp / u.maxHp * 100) + '%"></i></div>' +
       '<div class="skills">' + sk + '</div></div></div>';
+  }
+
+  var TIPI = 0;
+  function renderTip() {
+    var el = $('tipLine');
+    if (!el) return;
+    var tips = [
+      '적은 오직 코어를 노립니다. 길을 막거나 예고선을 돌리세요.',
+      '예고선은 적을 밀면 함께 움직입니다. 적끼리 맞히면 오사!',
+      '물·균열로 밀면 즉시 파괴. 용암은 4 피해. 벽 충돌은 추가 피해.',
+      '소환 균열 위에 유닛을 올려두면 소환을 저지합니다.',
+      '되돌리기는 무제한. 실행 전 예상 결과를 꼭 확인하세요.'
+    ];
+    el.innerHTML = '<b>팁</b> · ' + tips[st.turn % tips.length];
+  }
+
+  function renderLog() {
+    var el = $('mobLog');
+    if (!el) return;
+    el.innerHTML = st.log.slice(-3).map(function (l) {
+      return '<div><b>T' + l.turn + '</b>' + l.text + '</div>';
+    }).join('');
+  }
+
+  function renderFeed() {
+    var feed = $('mobFeed');
+    if (!feed) return;
+    var list = E.foes(st);
+    feed.innerHTML = list.map(function (e) {
+      var d = D.ENEMIES[e.type];
+      var tg = st.telegraphs.filter(function (t) { return t.uid === e.uid; })[0];
+      return '<button class="fchip" data-euid="' + e.uid + '">' +
+        '<img src="' + SS.asset(d.art) + '" alt="">' +
+        '<span class="fn">' + d.name + '</span>' +
+        (tg ? '<span class="fd">' + tg.dmg + '</span>' : '') + '</button>';
+    }).join('') || '<span class="fchip" style="color:var(--muted)"><span class="fn">남은 적 없음</span></span>';
+    feed.querySelectorAll('.fchip[data-euid]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var u = E.byUid(st, +el.dataset.euid);
+        if (u) showEnemy(u);
+      });
+    });
   }
 
   function renderPanels() {
