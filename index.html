@@ -705,6 +705,13 @@ img { -webkit-user-drag: none; }
 .warnTile.ice { fill: rgba(140, 220, 255, .14); stroke: rgba(160, 225, 255, .8); }
 .warnT { fill: #ffe0b0; font-size: 17px; font-weight: 900; text-anchor: middle; }
 
+.beamSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 29; pointer-events: none; overflow: visible; }
+.beam { fill: none; stroke: #ff6a4a; stroke-width: 10; stroke-linecap: round; opacity: .85; filter: drop-shadow(0 0 8px rgba(255, 90, 60, .9)); animation: beamfade .45s ease-out forwards; }
+.beamCircle { fill: rgba(255, 120, 80, .35); stroke: #ff8a6a; stroke-width: 6; animation: beamfade .45s ease-out forwards; }
+@keyframes beamfade { 0% { opacity: .95; stroke-width: 14; } 100% { opacity: 0; stroke-width: 3; } }
+.u.hitflash img { animation: hitflash .24s steps(2); }
+@keyframes hitflash { 0% { filter: brightness(3) saturate(0); } 50% { filter: brightness(2) saturate(1.4); } 100% { filter: none; } }
+
 </style>
 </head>
 <body>
@@ -722,6 +729,7 @@ img { -webkit-user-drag: none; }
       <div class="t-actions">
         <button class="btn primary big" id="btn-start">새 작전 시작</button>
         <button class="btn ghost" id="btn-daily">오늘의 도전</button>
+        <button class="btn ghost" id="btn-endless" style="display:none">무한 방어</button>
       </div>
       <div class="t-best" id="bestLine">첫 작전을 시작하세요</div>
     </div>
@@ -887,49 +895,49 @@ window.SS = window.SS || {};
       id: 'slam', name: '강타', pilot: 'ram', kind: 'push', range: 1, need: 'enemy', dirs: 'adj',
       charges: 3, dmg: 2, push: 1,
       desc: '인접한 적을 강타해 피해를 주고 밀어냅니다.',
-      lv: [{ dmg: 2, push: 1, text: '피해 2 · 밀치기 1' }, { dmg: 3, push: 1, text: '피해 3 · 밀치기 1' }]
+      lv: [{ dmg: 2, push: 1, text: '피해 2 · 밀치기 1' }, { dmg: 3, push: 1, text: '피해 3 · 밀치기 1' }, { dmg: 4, push: 2, text: '피해 4 · 밀치기 2' }]
     },
     bulwark: {
       id: 'bulwark', name: '방패벽', pilot: 'ram', kind: 'burst', range: 1, need: 'self', dirs: 'adj',
       charges: 2, dmg: 1, push: 1,
       desc: '방패를 둘러 사방 인접한 모든 적을 1칸 밀어냅니다.',
-      lv: [{ dmg: 1, push: 1, text: '피해 1 · 밀치기 1' }, { dmg: 2, push: 1, text: '피해 2 · 밀치기 1' }]
+      lv: [{ dmg: 1, push: 1, text: '피해 1 · 밀치기 1' }, { dmg: 2, push: 1, text: '피해 2 · 밀치기 1' }, { dmg: 2, push: 2, text: '피해 2 · 밀치기 2' }]
     },
     hook: {
       id: 'hook', name: '사슬', pilot: 'hook', kind: 'pull', range: 3, need: 'enemy', dirs: 'line',
       charges: 3, dmg: 1, pull: 2,
       desc: '일직선 안의 적을 끌어옵니다. 벽에 부딪히면 추가 피해.',
-      lv: [{ dmg: 1, pull: 2, text: '피해 1 · 끌기 2' }, { dmg: 2, pull: 2, text: '피해 2 · 끌기 2' }]
+      lv: [{ dmg: 1, pull: 2, text: '피해 1 · 끌기 2' }, { dmg: 2, pull: 2, text: '피해 2 · 끌기 2' }, { dmg: 2, pull: 3, text: '피해 2 · 끌기 3' }]
     },
     storm: {
       id: 'storm', name: '자기 폭풍', pilot: 'hook', kind: 'burst', range: 1, need: 'self', dirs: 'adj',
       charges: 2, dmg: 1, push: 1,
       desc: '자기장을 터뜨려 사방 인접한 적을 밀치고 1 피해를 줍니다.',
-      lv: [{ dmg: 1, push: 1, text: '피해 1 · 밀치기 1' }, { dmg: 1, push: 2, text: '피해 1 · 밀치기 2' }]
+      lv: [{ dmg: 1, push: 1, text: '피해 1 · 밀치기 1' }, { dmg: 1, push: 2, text: '피해 1 · 밀치기 2' }, { dmg: 2, push: 2, text: '피해 2 · 밀치기 2' }]
     },
     swap: {
       id: 'swap', name: '전이', pilot: 'swap', kind: 'swap', range: 3, need: 'any', dirs: 'free',
       charges: 3, dmg: 1,
       desc: '사거리 안의 아군이나 적과 위치를 맞바꿉니다. 적은 피해를 입습니다.',
-      lv: [{ dmg: 1, text: '교환 · 적 피해 1' }, { dmg: 2, text: '교환 · 적 피해 2' }]
+      lv: [{ dmg: 1, text: '교환 · 적 피해 1' }, { dmg: 2, text: '교환 · 적 피해 2' }, { dmg: 2, range: 4, text: '교환 · 적 피해 2 · 사거리 4' }]
     },
     pulse: {
       id: 'pulse', name: '파문', pilot: 'swap', kind: 'burst', range: 2, need: 'self', dirs: 'cross',
       charges: 2, dmg: 1, push: 1,
       desc: '십자 모양 안의 모든 적을 바깥으로 밀치고 피해를 줍니다.',
-      lv: [{ dmg: 1, push: 1, text: '피해 1 · 밀치기 1' }, { dmg: 2, push: 1, text: '피해 2 · 밀치기 1' }]
+      lv: [{ dmg: 1, push: 1, text: '피해 1 · 밀치기 1' }, { dmg: 2, push: 1, text: '피해 2 · 밀치기 1' }, { dmg: 2, push: 2, text: '피해 2 · 밀치기 2' }]
     },
     leap: {
       id: 'leap', name: '도약', pilot: 'nova', kind: 'leap', range: 3, need: 'empty', dirs: 'free',
       charges: 3, dmg: 1, push: 1,
       desc: '빈 칸으로 도약해, 착지 사방의 적을 밀치고 피해를 줍니다.',
-      lv: [{ dmg: 1, text: '피해 1 · 밀치기 1' }, { dmg: 2, text: '피해 2 · 밀치기 1' }]
+      lv: [{ dmg: 1, text: '피해 1 · 밀치기 1' }, { dmg: 2, text: '피해 2 · 밀치기 1' }, { dmg: 2, range: 4, text: '피해 2 · 사거리 4' }]
     },
     drive: {
       id: 'drive', name: '추진 강타', pilot: 'nova', kind: 'charge', range: 3, need: 'enemy', dirs: 'line',
       charges: 2, dmg: 1, push: 1,
       desc: '일직선으로 돌진해 지나치는 적을 모두 밀치고 피해를 줍니다.',
-      lv: [{ dmg: 1, text: '피해 1 · 관통 돌진' }, { dmg: 2, text: '피해 2 · 관통 돌진' }]
+      lv: [{ dmg: 1, text: '피해 1 · 관통 돌진' }, { dmg: 2, text: '피해 2 · 관통 돌진' }, { dmg: 3, range: 4, text: '피해 3 · 사거리 4 돌진' }]
     }
   };
 
@@ -1037,7 +1045,10 @@ window.SS = window.SS || {};
     capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', desc: '전투를 마칠 때마다 코어 내구도 +1.', tone: 'cyan' },
     tether: { id: 'tether', name: '강화 사슬', icon: 'tether', desc: '끌어오는 거리가 1칸 늘어납니다.', tone: 'violet' },
     bombkit: { id: 'bombkit', name: '격발 장치', icon: 'bombkit', desc: '배럴 폭발 피해가 1 증가합니다.', tone: 'amber' },
-    plating: { id: 'plating', name: '경량 장갑', icon: 'plating', desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' }
+    plating: { id: 'plating', name: '경량 장갑', icon: 'plating', desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' },
+    reserve: { id: 'reserve', name: '예비 동력', icon: 'reserve', desc: '전투를 시작할 때 코어 방어막 +1.', tone: 'cyan' },
+    dampener: { id: 'dampener', name: '충격 완화기', icon: 'dampener', desc: '파일럿이 충돌로 받는 피해가 1 줄어듭니다.', tone: 'violet' },
+    targeting: { id: 'targeting', name: '조준 보정기', icon: 'targeting', desc: '밀려나거나 끌려온 적이 1 피해를 더 받습니다.', tone: 'amber' }
   };
 
   /* ---------------- 섹터 ---------------- */
@@ -1230,7 +1241,14 @@ window.SS = window.SS || {};
     { id: 'noundo', name: '무결점 지휘', desc: '되돌리기 없이 전투를 클리어했습니다.' },
     { id: 'relic4', name: '수집가', desc: '유물 4종을 보유한 채 전투를 마쳤습니다.' },
     { id: 'daily10', name: '일일 근무', desc: '오늘의 도전에서 10턴을 버텼습니다.' },
-    { id: 'block2', name: '소환 봉쇄', desc: '한 전투에서 소환 2회를 저지했습니다.' }
+    { id: 'block2', name: '소환 봉쇄', desc: '한 전투에서 소환 2회를 저지했습니다.' },
+    { id: 'boom3', name: '연쇄 폭발', desc: '배럴 폭발로 적 2기를 한 번에 처치했습니다.' },
+    { id: 'noCore3', name: '철벽 방어', desc: '코어 피해 0으로 전투 3회를 마쳤습니다.' },
+    { id: 'hazard10', name: '지형 학살', desc: '누적 10기를 지형으로 처치했습니다.' },
+    { id: 'upgrade8', name: '풀 튜닝', desc: '스킬 강화를 8회 누적했습니다.' },
+    { id: 'relic8', name: '유물 수집가', desc: '유물 8종을 보유한 채 전투를 마쳤습니다.' },
+    { id: 'clear2', name: '두 번째 재가동', desc: '작전을 두 번 완주했습니다.' },
+    { id: 'endless15', name: '끝없는 방어', desc: '무한 방어에서 15턴을 버텼습니다.' }
   ];
 
   /* ---------------- 설정 ---------------- */
@@ -1328,6 +1346,7 @@ window.SS = window.SS || {};
       undo: [],
       log: [],
       stats: { collisions: 0, turnCollisions: 0, hazardKills: 0, blockSpawn: 0, coreDamage: 0, losses: 0, kills: 0, undone: 0, checks: 0 },
+      wave: opts.wave || null,
       objectiveDone: false,
       objective: m.objective,
       ended: null,
@@ -1349,6 +1368,7 @@ window.SS = window.SS || {};
       });
     }
     // 유물: 체력/충전 보정
+    if (hasRelic(st, 'reserve')) st.gridPower = Math.min(st.maxGridPower + 2, st.gridPower + 1);
     st.units.forEach(function (u) {
       if (hasRelic(st, 'spares')) { u.maxHp += 2; u.hp += 2; }
       if (hasRelic(st, 'plating')) { u.maxHp += 1; u.hp += 1; }
@@ -1391,6 +1411,7 @@ window.SS = window.SS || {};
 
   function explode(st, u, depth) {
     depth = depth || 0;
+    var killsBefore = st.stats.kills;
     emit(st, { type: 'explode', x: u.x, y: u.y });
     var bonus = hasRelic(st, 'bombkit') ? 1 : 0;
     for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
@@ -1404,6 +1425,7 @@ window.SS = window.SS || {};
       dealDamage(st, t, 2 + bonus, { cause: 'explosion' });
       if (t.alive) pushChain(st, t, dirTo(u, t), 1);
     }
+    if (st.stats.kills - killsBefore >= 2) st.flagBoom3 = true;
   }
 
   /* ---------------- 이동 범위 ---------------- */
@@ -1495,6 +1517,11 @@ window.SS = window.SS || {};
 
   /* ---------------- 밀치기 / 끌기 ---------------- */
   function collisionDmg(st) { return 1 + (hasRelic(st, 'plates') ? 1 : 0); }
+  function collisionDmgTo(st, u) {
+    var d = collisionDmg(st);
+    if (u.side === 'ally' && hasRelic(st, 'dampener')) d = Math.max(1, d - 1);
+    return d;
+  }
 
   function hazardAt(st, u, x, y) {
     var c = tileAt(st, x, y), t = D.TILES[c];
@@ -1525,8 +1552,8 @@ window.SS = window.SS || {};
       if (other) {
         var cd = collisionDmg(st);
         emit(st, { type: 'collide', x: nx, y: ny, wall: false });
-        dealDamage(st, other, cd, { ignoreArmor: true, cause: 'collision' });
-        dealDamage(st, u, cd, { ignoreArmor: true, cause: 'collision' });
+        dealDamage(st, other, collisionDmgTo(st, other), { ignoreArmor: true, cause: 'collision' });
+        dealDamage(st, u, collisionDmgTo(st, u), { ignoreArmor: true, cause: 'collision' });
         st.stats.collisions++; st.stats.turnCollisions++;
         var oname = other.side === 'enemy' ? D.ENEMIES[other.type].name
           : other.side === 'neutral' ? '폭발 배럴' : D.PILOTS[other.type].name;
@@ -1543,6 +1570,11 @@ window.SS = window.SS || {};
           killUnit(st, u, 'hazard');
         }
         return;
+      }
+      if (u.side === 'enemy' && hasRelic(st, 'targeting') && !opts.noBonus) {
+        dealDamage(st, u, 1, { cause: 'impact' });
+        opts.noBonus = true;
+        if (!u.alive) return;
       }
       u.x = nx; u.y = ny;
       emit(st, { type: 'push', uid: u.uid, x: nx, y: ny });
@@ -1572,8 +1604,8 @@ window.SS = window.SS || {};
       if (other) {
         var cd = collisionDmg(st);
         emit(st, { type: 'collide', x: nx, y: ny, wall: false });
-        dealDamage(st, other, cd, { ignoreArmor: true, cause: 'collision' });
-        dealDamage(st, u, cd, { ignoreArmor: true, cause: 'collision' });
+        dealDamage(st, other, collisionDmgTo(st, other), { ignoreArmor: true, cause: 'collision' });
+        dealDamage(st, u, collisionDmgTo(st, u), { ignoreArmor: true, cause: 'collision' });
         st.stats.collisions++; st.stats.turnCollisions++;
         return;
       }
@@ -2003,6 +2035,22 @@ window.SS = window.SS || {};
     });
     st.warns = keepW;
 
+    // 웨이브 (오늘의 도전)
+    if (st.wave && st.turn % st.wave.every === 0) {
+      var pool2 = st.wave.pool;
+      var placed = 0;
+      for (var gy = 0; gy < 2 && placed < st.wave.count; gy++) for (var gx = 0; gx < W && placed < st.wave.count; gx++) {
+        var rr = mulberry32(st.rng + st.turn * 77 + gx * 13 + gy)();
+        if (rr > 0.45) continue;
+        if (unitAt(st, gx, gy) || isCoreAt(st, gx, gy)) continue;
+        if (!D.TILES[tileAt(st, gx, gy)].pass) continue;
+        var typ = pool2[Math.floor(mulberry32(st.rng + st.turn * 31 + gx * 7)() * pool2.length) % pool2.length];
+        var ne2 = spawnEnemy(st, typ, gx, gy);
+        emit(st, { type: 'spawn', x: gx, y: gy, uid: ne2.uid, type: typ });
+        placed++;
+      }
+    }
+
     // 5) 자폭 유닛
     foes(st).slice().forEach(function (e) {
       var d = D.ENEMIES[e.type];
@@ -2077,8 +2125,8 @@ window.SS = window.SS || {};
     if (o.kind === 'collisions') return st.stats.collisions >= o.need;
     if (o.kind === 'block_spawn') return st.stats.blockSpawn >= o.need;
     if (o.kind === 'hazard_kills') return st.stats.hazardKills >= o.need;
-    if (o.kind === 'no_core_damage') return st.stats.coreDamage === 0;
-    if (o.kind === 'no_loss') return st.stats.losses === 0;
+    if (o.kind === 'no_core_damage') return st.phase === 'win' && st.stats.coreDamage === 0;
+    if (o.kind === 'no_loss') return st.phase === 'win' && st.stats.losses === 0;
     return false;
   }
 
@@ -2438,6 +2486,7 @@ window.SS = window.SS || {};
     events.forEach(function (ev) {
       if (ev.type === 'hit') {
         num(ev.x, ev.y, '-' + ev.dmg, 'dmg');
+        flashUnit(ev.uid);
         shake = Math.max(shake, 3);
         spark(ev.x, ev.y, ev.side === 'ally' ? '#ff7f6b' : '#ffd24a', 8);
       } else if (ev.type === 'coreHit') {
@@ -2462,7 +2511,8 @@ window.SS = window.SS || {};
         burstRing(ev.x, ev.y, '#ff9a5a');
       } else if (ev.type === 'fire') {
         spark(ev.x, ev.y, '#ff5a4a', 6);
-        shake = Math.max(shake, 2);
+        beamFx(ev);
+        shake = Math.max(shake, 3);
       } else if (ev.type === 'explode' || ev.type === 'boom') {
         burstRing(ev.x, ev.y, '#ffb03a');
         spark(ev.x, ev.y, '#ff8a3a', 12);
@@ -2485,7 +2535,43 @@ window.SS = window.SS || {};
     }
   };
 
+  function beamFx(ev) {
+    if (!$fx) return;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 600 600');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('class', 'beamSvg');
+    var cx = ev.x * CELL + CELL / 2, cy = ev.y * CELL + CELL / 2;
+    var d = D.DIR[ev.dir || 0], len = (ev.len || 1) * CELL;
+    var inner = '';
+    if (ev.shape === 'line') {
+      inner = '<path class="beam" d="M' + cx + ' ' + cy + 'L' + (cx + d.x * len) + ' ' + (cy + d.y * len) + '"/>';
+    } else if (ev.shape === 'cross') {
+      inner = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(function (v) {
+        return '<path class="beam" d="M' + cx + ' ' + cy + 'L' + (cx + v[0] * len) + ' ' + (cy + v[1] * len) + '"/>';
+      }).join('');
+    } else if (ev.shape === 'cone') {
+      var px = -d.y, py = d.x, w = len * 0.55;
+      inner = '<path class="beam" d="M' + cx + ' ' + cy + 'L' + (cx + d.x * len + px * w) + ' ' + (cy + d.y * len + py * w) +
+        'L' + (cx + d.x * len - px * w) + ' ' + (cy + d.y * len - py * w) + 'Z"/>';
+    } else {
+      inner = '<circle class="beamCircle" cx="' + cx + '" cy="' + cy + '" r="' + (len * 1.6) + '"/>';
+    }
+    svg.innerHTML = inner;
+    $fx.appendChild(svg);
+    setTimeout(function () { if (svg.parentNode) svg.parentNode.removeChild(svg); }, 460);
+  }
+
   function pct(x, y) { return { l: (x + 0.5) * 100 / 6, t: (y + 0.5) * 100 / 6 }; }
+
+  function flashUnit(uid) {
+    var el = unitEls[uid];
+    if (!el) return;
+    el.classList.remove('hitflash');
+    void el.offsetWidth;
+    el.classList.add('hitflash');
+    setTimeout(function () { el.classList.remove('hitflash'); }, 240);
+  }
 
   function num(x, y, text, cls) {
     var p = pct(x, y);
@@ -2676,6 +2762,11 @@ window.SS = window.SS || {};
     $('btn-settings').onclick = function () { SS.audio.play('click'); showSettings(); };
     var dailyBtn = $('btn-daily');
     if (dailyBtn) dailyBtn.onclick = function () { SS.audio.play('click'); startDaily(); };
+    var endlessBtn = $('btn-endless');
+    if (endlessBtn) {
+      endlessBtn.style.display = save.clears > 0 ? '' : 'none';
+      endlessBtn.onclick = function () { SS.audio.play('click'); startEndless(); };
+    }
   }
 
   function newRun() {
@@ -2836,25 +2927,38 @@ window.SS = window.SS || {};
     renderHighlights();
   }
 
+  function objState() {
+    var o = st.objective, done = E.checkObjective(st);
+    if (o.kind === 'collisions') return { text: '충돌 ' + st.stats.collisions + '/' + o.need + '회', done: done, broken: false };
+    if (o.kind === 'block_spawn') return { text: '소환 저지 ' + st.stats.blockSpawn + '/' + o.need + '회', done: done, broken: false };
+    if (o.kind === 'hazard_kills') return { text: '지형 처치 ' + st.stats.hazardKills + '/' + o.need + '기', done: done, broken: false };
+    if (o.kind === 'no_core_damage') return { text: st.stats.coreDamage === 0 ? '코어 피해 0 유지' : '코어 피해 ' + st.stats.coreDamage + ' — 실패', done: done, broken: st.stats.coreDamage > 0 };
+    if (o.kind === 'no_loss') return { text: st.stats.losses === 0 ? '파일럿 손실 0 유지' : '손실 ' + st.stats.losses + '기 — 실패', done: done, broken: st.stats.losses > 0 };
+    return { text: o.text, done: done, broken: false };
+  }
+
   function renderHUD() {
     var sec = D.SECTORS[st.sector];
-    document.querySelector('.hud-sec').textContent = sec.sub;
-    document.querySelector('.hud-mis').textContent = sec.name + ' · ' + st.mission.name;
+    document.querySelector('.hud-sec').textContent = run.daily ? 'DAILY CHALLENGE' : sec.sub;
+    document.querySelector('.hud-mis').textContent = (run.daily ? '오늘의 도전' : sec.name + ' · ' + st.mission.name);
     var p = '';
     for (var i = 0; i < st.maxGridPower; i++) {
       var cls = i < st.gridPower ? (st.gridPower <= 4 ? 'crit' : 'on') : '';
       p += '<i class="' + cls + '"></i>';
     }
     $('coreBar').innerHTML = p;
-    $('turnNum').textContent = Math.min(st.turn, st.turns);
-    $('turnMax').textContent = '/ ' + st.turns;
+    $('turnNum').textContent = run.endless ? Math.max(1, st.turn - 1) : Math.min(st.turn, st.turns);
+    $('turnMax').textContent = run.endless ? 'TURN' : '/ ' + st.turns;
     var mo = $('msObj');
     if (mo) {
-      var done = E.checkObjective(st);
-      mo.textContent = st.turns + '턴 버티기 · ' + Math.max(0, st.turns - st.turn + 1) + '턴 남음';
-      $('msBonus').textContent = '보너스 · ' + st.objective.text + (done ? ' ✓' : '');
+      var os = objState();
+      mo.textContent = run.endless
+        ? '버틴 턴 ' + Math.max(1, st.turn - 1)
+        : Math.min(st.turn, st.turns) + '/' + st.turns + '턴 · ' + Math.max(0, st.turns - st.turn + 1) + '턴 남음';
+      $('msBonus').textContent = '보너스 · ' + os.text;
+      $('msBonus').style.color = os.broken ? '#ff8a76' : os.done ? 'var(--green)' : 'var(--muted)';
       $('msEnemy').textContent = '적 ' + E.foes(st).length + '기';
-      mo.parentNode.classList.toggle('objdone', done);
+      mo.parentNode.classList.toggle('objdone', os.done);
     }
     $('btn-undo').disabled = !E.canUndo(st) || st.phase !== 'player';
     $('btn-end').disabled = st.phase !== 'player';
@@ -2929,7 +3033,7 @@ window.SS = window.SS || {};
       '<div class="p-card panel objbox">' +
       '<div class="h">목표</div>' +
       '<div class="objrow' + (st.objectiveDone ? ' done' : '') + '" style="margin-top:.35rem"><span class="dot"></span>' + st.turns + '턴 버티기</div>' +
-      '<div class="objrow' + (E.checkObjective(st) ? ' done' : '') + '" style="margin-top:.3rem"><span class="dot"></span>보너스 · ' + st.objective.text + '</div>' +
+      '<div class="objrow' + (objState().done ? ' done' : '') + '" style="margin-top:.3rem"><span class="dot"></span>보너스 · ' + objState().text + '</div>' +
       '<div class="logbox" style="margin-top:.5rem">' + st.log.slice(-4).map(function (l) { return '<div><b>T' + l.turn + '</b> ' + l.text + '</div>'; }).join('') + '</div>' +
       '</div>' +
       '<div class="p-card panel objbox" style="padding:.45rem .55rem">' +
@@ -3294,6 +3398,7 @@ window.SS = window.SS || {};
 
   /* ---------------- 결과 ---------------- */
   function winBattle() {
+    if (run.daily) { run.gridPower = st.gridPower; dailyOver(true); return; }
     var m = st.mission;
     var obj = E.checkObjective(st);
     run.gridPower = Math.min(run.maxGridPower + 2, st.gridPower + (obj ? 1 : 0));
@@ -3311,6 +3416,12 @@ window.SS = window.SS || {};
     if (st.stats.undone === 0) save.ach.noundo = true;
     if (st.stats.hazardKills >= 5) save.ach.hazard5 = true;
     if (run.relics.length >= 4) save.ach.relic4 = true;
+    if (run.relics.length >= 8) save.ach.relic8 = true;
+    if (st.stats.coreDamage === 0) { run.noCoreBattles = (run.noCoreBattles || 0) + 1; if (run.noCoreBattles >= 3) save.ach.noCore3 = true; }
+    if (st.stats.hazardKills && run.stats.hazardKills >= 10) save.ach.hazard10 = true;
+    if (st.flagBoom3) save.ach.boom3 = true;
+    if ((run.upgradeCount || 0) >= 8) save.ach.upgrade8 = true;
+    if (save.clears >= 2) save.ach.clear2 = true;
     if (run.sector + 1 > save.bestSector) save.bestSector = run.sector + 1;
     persist();
     SS.audio.play('win');
@@ -3319,6 +3430,7 @@ window.SS = window.SS || {};
 
   function loseBattle() {
     SS.audio.play('lose');
+    if (run.daily) { dailyOver(false); return; }
     var reason = st.ended === 'core' ? '코어의 방어막이 모두 소진되었습니다.' : '분대가 전멸했습니다.';
     modal('<div class="big-res lose"><div class="bt">작전 실패</div><div class="bs">' + reason + '</div></div>' +
       '<div class="resline"><span>도달</span><b>' + D.SECTORS[st.sector].name + ' · ' + st.mission.name + '</b></div>' +
@@ -3396,6 +3508,7 @@ window.SS = window.SS || {};
   function applyReward(o) {
     if (o.kind === 'upgrade') { run.upgrades[o.sid] = o.lv; }
     else if (o.kind === 'relic') { run.relics.push(o.id); save.seenRelics[o.id] = 1; }
+    if (o.kind === 'upgrade') run.upgradeCount = (run.upgradeCount || 0) + 1;
     else if (o.kind === 'repair') { run.gridPower = Math.min(run.maxGridPower + 2, run.gridPower + o.amount); }
     persist();
   }
@@ -3438,8 +3551,11 @@ window.SS = window.SS || {};
       '<div class="resline"><span>충돌</span><b>' + run.stats.collisions + '회</b></div>' +
       '<div class="resline"><span>지형 처치</span><b>' + run.stats.hazardKills + '기</b></div>' +
       '<div class="resline"><span>유물</span><b>' + run.relics.length + '종</b></div>' +
-      '<div class="mfoot"><button class="btn primary" data-x="ok">새 작전</button></div>',
-      { ok: function () { closeModal(); show('scr-title'); initTitle(); } });
+      '<div class="mfoot"><button class="btn ghost" data-x="endless">무한 방어</button><button class="btn primary" data-x="ok">새 작전</button></div>',
+      {
+        ok: function () { closeModal(); show('scr-title'); initTitle(); },
+        endless: function () { closeModal(); startEndless(); }
+      });
   }
 
   /* ---------------- 적 정보 ---------------- */
@@ -3565,47 +3681,95 @@ window.SS = window.SS || {};
   function iconCore() { return '<svg viewBox="0 0 24 24" style="width:1.8rem;height:1.8rem" fill="none" stroke="#6ee7a0" stroke-width="2" shape-rendering="crispEdges"><rect x="5" y="5" width="14" height="14"/><path d="M12 8v8M8 12h8"/></svg>'; }
 
   /* ---------------- 오늘의 도전 ---------------- */
+  function startEndless() {
+    startChallenge('endless');
+  }
+
   function startDaily() {
+    startChallenge('daily');
+  }
+
+  function startChallenge(mode) {
+    var isEndless = mode === 'endless';
     var today = new Date();
     var key = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
     var seed = 0;
     for (var i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 99991;
+    if (isEndless) seed = (seed * 7 + 13) % 99991;
     var rnd = E.mulberry32(seed);
-    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield'];
-    var enemies = [];
-    for (var e = 0; e < 6; e++) {
-      var x = Math.floor(rnd() * 6), y = Math.floor(rnd() * 3);
-      if (enemies.some(function (q) { return q[1] === x && q[2] === y; })) { e--; continue; }
-      enemies.push([pool[Math.floor(rnd() * pool.length)], x, y]);
-    }
-    var map = [
-      '......', '.~..~.', '..~~..', '......', '.=..=.', '..C...'
+    var maps = [
+      ['......', '.~..~.', '..~~..', '......', '.=..=.', '..C...'],
+      ['#....#', '.i..i.', '..**..', '.~..~.', '.=..=.', '..C...'],
+      ['^..^.^', '......', '.^..^.', '..B...', '.#..=.', '..C...'],
+      ['..#...', '.~.B~.', '......', '..*...', '.#..=.', '..C...'],
+      ['..._..', '.i..i.', '..##..', '.~..~.', '.=..=.', '..C...']
     ];
+    var map = maps[Math.floor(rnd() * maps.length) % maps.length].slice();
+    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster'];
+    var enemies = [], tries = 0;
+    while (enemies.length < (isEndless ? 5 : 4) && tries++ < 80) {
+      var x = Math.floor(rnd() * 6), y = Math.floor(rnd() * 3);
+      if (map[y].charAt(x) !== '.') continue;
+      if (enemies.some(function (q) { return q[1] === x && q[2] === y; })) continue;
+      if (x === 2 && y === 5) continue;
+      enemies.push([pool[Math.floor(rnd() * pool.length) % pool.length], x, y]);
+    }
+    var mid = isEndless ? 'endless1' : 'daily1';
+    var def = {
+      id: mid, sector: 0, idx: 0, name: isEndless ? '무한 방어' : '오늘의 도전', turns: isEndless ? 99 : 12,
+      brief: isEndless ? '증원이 끝없이 몰려옵니다. 코어가 버티는 한 계속됩니다.' : '오늘의 시드로 구성된 무작위 방어전. 3턴마다 증원이 몰려옵니다. 가능한 오래 버티세요.',
+      tip: isEndless ? '2턴마다 증원이 도착합니다. 기록은 버틴 턴 수입니다.' : '12턴을 버티면 완주입니다. 기록은 턴 수와 남은 방어막으로 남습니다.',
+      map: map, core: [2, 5], squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
+      enemies: enemies, objective: { kind: 'no_core_damage', need: 1, text: '코어 피해 0 유지' }
+    };
+    var exist = D.MISSIONS.filter(function (m) { return m.id === mid; })[0];
+    if (!exist) D.MISSIONS.push(def);
+    else { exist.map = map; exist.enemies = enemies; exist.turns = def.turns; exist.name = def.name; }
     run = {
       seed: seed, sector: 0, node: 0, gridPower: 12, maxGridPower: 12,
       relics: [], upgrades: {}, squad: ['ram', 'hook', 'swap', 'nova'], cleared: [],
-      stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, battles: 0 }, daily: true
+      stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, battles: 0 }, daily: true, endless: isEndless
     };
-    if (!D.MISSIONS.some(function (m) { return m.id === 'daily1'; })) {
-      D.MISSIONS.push({
-        id: 'daily1', sector: 0, idx: 0, name: '오늘의 도전', turns: 12,
-        brief: '오늘의 시드로 구성된 무작위 방어전. 가능한 오래 버티세요.',
-        tip: '한 번의 실수도 기록에 남습니다. 되돌리기를 활용하세요.',
-        map: map, core: [2, 5], squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
-        enemies: enemies, objective: { kind: 'no_core_damage', need: 1, text: '코어 피해 0으로 클리어' }
-      });
-    }
-    st = E.newBattle(run, 'daily1');
+    st = E.newBattle(run, mid);
+    st.wave = isEndless
+      ? { every: 2, count: 3, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'welder', 'beam', 'shield'] }
+      : { every: 3, count: 2, pool: ['needler', 'charger', 'drone', 'buster', 'reaver'] };
     show('scr-battle');
     $('battleBg').style.backgroundImage = 'url(' + SS.asset('bg_field') + ')';
     $('coreImg').src = SS.asset('obj_core');
     R.clearUnitEls();
     R.init(st);
-    fitBoard();
-    renderAll();
     requestAnimationFrame(function () { fitBoard(); requestAnimationFrame(fitBoard); });
-    banner('오늘의 도전', '시드 ' + seed, 1500);
+    markSeen();
+    renderAll();
+    banner(isEndless ? '무한 방어' : '오늘의 도전', isEndless ? '증원이 끝없이 몰려옵니다' : '시드 ' + seed + ' · 12턴 생존', 1600);
     SS.audio.play('start');
+  }
+
+  function dailyOver(win) {
+    var isEndless = !!run.endless;
+    var survived = Math.min(st.turns, st.turn - 1 + (win ? 1 : 0));
+    if (win) survived = st.turns;
+    if (isEndless) {
+      if (survived > (save.endlessBest || 0)) save.endlessBest = survived;
+      if (survived >= 15) save.ach.endless15 = true;
+    } else {
+      if (survived > (save.dailyBest || 0)) save.dailyBest = survived;
+      save.dailyDate = new Date().toISOString().slice(0, 10);
+      if (win) save.ach.daily10 = true;
+    }
+    persist();
+    var best = (isEndless ? save.endlessBest : save.dailyBest) || survived;
+    setTimeout(function () {
+      modal('<div class="big-res ' + (win ? 'win' : 'lose') + '"><div class="bt">' + (isEndless ? '방어 종료' : win ? '도전 완주' : '도전 종료') + '</div>' +
+        '<div class="bs">' + (isEndless ? '코어가 무너질 때까지 버텼습니다.' : win ? '12턴을 모두 버텼습니다.' : '코어가 무너졌습니다.') + '</div></div>' +
+        '<div class="resline"><span>버틴 턴</span><b>' + survived + '턴</b></div>' +
+        '<div class="resline"><span>남은 방어막</span><b>' + st.gridPower + ' / ' + st.maxGridPower + '</b></div>' +
+        '<div class="resline"><span>격파</span><b>' + st.stats.kills + '기</b></div>' +
+        '<div class="resline"><span>최고 기록</span><b>' + best + '턴</b></div>' +
+        '<div class="mfoot"><button class="btn primary" data-x="ok">타이틀로</button></div>',
+        { ok: function () { closeModal(); st = null; show('scr-title'); initTitle(); } });
+    }, 400);
   }
 
   /* ---------------- 초기화 ---------------- */
