@@ -187,6 +187,8 @@ img { -webkit-user-drag: none; }
 .pchip span { font-size: .62rem; font-weight: 800; color: var(--ink2); }
 .relic-row { display: flex; flex-wrap: wrap; gap: .25rem; }
 .rtag { font-size: .6rem; font-weight: 800; padding: .16rem .35rem; border: 1px solid var(--line2); background: #101d33; color: var(--cyan); border-radius: 2px; }
+.setchip { font-size: .56rem; font-weight: 800; padding: .14rem .32rem; border: 1px dashed #37507a; color: #8ea7c9; border-radius: 2px; background: #0b1526; }
+.setchip.on { border: 1px solid #6ee7a0; border-style: solid; color: #bff5d5; background: #0e2419; box-shadow: 0 0 8px rgba(110, 231, 160, .18); }
 .rtag.empty { color: var(--muted); border-color: var(--line); }
 .map-bottom { margin-top: auto; display: flex; gap: .5rem; }
 
@@ -1008,7 +1010,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '1.12.0';
+  D.VERSION = '1.13.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1261,7 +1263,37 @@ window.SS = window.SS || {};
     plating: { id: 'plating', name: '경량 장갑', icon: 'plating', desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' },
     reserve: { id: 'reserve', name: '예비 동력', icon: 'reserve', desc: '전투를 시작할 때 코어 방어막 +1.', tone: 'cyan' },
     dampener: { id: 'dampener', name: '충격 완화기', icon: 'dampener', desc: '파일럿이 충돌로 받는 피해가 1 줄어듭니다.', tone: 'violet' },
-    targeting: { id: 'targeting', name: '조준 보정기', icon: 'targeting', desc: '밀려나거나 끌려온 적이 1 피해를 더 받습니다.', tone: 'amber' }
+    targeting: { id: 'targeting', name: '조준 보정기', icon: 'targeting', desc: '밀려나거나 끌려온 적이 1 피해를 더 받습니다.', tone: 'amber' },
+    vane: { id: 'vane', name: '풍향게', icon: 'vane', desc: '밀려난 적이 이동한 칸마다 1 피해를 더 받습니다.', tone: 'cyan' },
+    piston: { id: 'piston', name: '유압 피스톤', icon: 'piston', desc: '적이 충돌할 때 충돌 피해가 1 증가합니다.', tone: 'amber' },
+    beacon: { id: 'beacon', name: '신호탑', icon: 'beacon', desc: '전투 시작 시 가장 가까운 적 1기를 2턴 고정합니다.', tone: 'violet' },
+    sapper: { id: 'sapper', name: '지의 설계도', icon: 'sapper', desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
+    battery: { id: 'battery', name: '예버 전지', icon: 'battery', desc: '기본 타의 피해가 1 증가합니다(충전 소모 없음).', tone: 'cyan' },
+    warden: { id: 'warden', name: '수호 프로토콜', icon: 'warden', desc: '코어가 피해를 받을 때마다 가장 지친 파일럿을 1 회복합니다.', tone: 'green' },
+    chill: { id: 'chill', name: '냉각 코어', icon: 'chill', desc: '적의 공격으로 아군이 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
+    executor: { id: 'executor', name: '집행 장치', icon: 'executor', desc: '공격으로 HP 2 이하인 적을 명중하면 즉시 파괴합니다.', tone: 'violet' }
+  };
+
+  /* ---------------- 유물 세트 (시너지) ---------------- */
+  D.RELIC_SETS = {
+    impact: {
+      id: 'impact', name: '충격 세트', need: 3, tone: 'amber',
+      ids: ['plates', 'hydraulic', 'targeting', 'vane', 'piston'],
+      desc: '충격 계열 유물 3종 보유 — 모든 충돌 피해 +1',
+      tag: '충돌 +1'
+    },
+    power: {
+      id: 'power', name: '전력 세트', need: 3, tone: 'cyan',
+      ids: ['coil', 'capacitor', 'reserve', 'battery'],
+      desc: '전력 계열 유물 3종 보유 — 전투 시작 방어막 +2, 스킬 충전 +1',
+      tag: '방어막 +2 · 충전 +1'
+    },
+    repair: {
+      id: 'repair', name: '정비 세트', need: 3, tone: 'green',
+      ids: ['spares', 'plating', 'dampener', 'warden', 'chill'],
+      desc: '정비 계열 유물 3종 보유 — 모든 파일럿 최대 체력 +2',
+      tag: '체력 +2'
+    }
   };
 
   /* ---------------- 섹터 ---------------- */
@@ -1615,6 +1647,20 @@ window.SS = window.SS || {};
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function hasRelic(st, id) { return st.relics.indexOf(id) >= 0; }
+  function hasSet(st, id) {
+    var def = D.RELIC_SETS && D.RELIC_SETS[id];
+    if (!def) return false;
+    var n = 0;
+    for (var i = 0; i < def.ids.length; i++) if (st.relics.indexOf(def.ids[i]) >= 0) n++;
+    return n >= def.need;
+  }
+  function setCount(st, id) {
+    var def = D.RELIC_SETS && D.RELIC_SETS[id];
+    if (!def) return 0;
+    var n = 0;
+    for (var i = 0; i < def.ids.length; i++) if (st.relics.indexOf(def.ids[i]) >= 0) n++;
+    return n;
+  }
   function defOf(u) {
     if (u.side === 'ally') return D.PILOTS[u.type];
     if (u.side === 'neutral') return D.PROPS[u.type] || D.PROPS.barrel;
@@ -1759,13 +1805,16 @@ window.SS = window.SS || {};
       });
     });
     // 유물: 체력/충전 보정
+    var setPower = hasSet(st, 'power'), setRepair = hasSet(st, 'repair');
     if (hasRelic(st, 'reserve')) st.gridPower = Math.min(st.maxGridPower + 2, st.gridPower + 1);
+    if (setPower) st.gridPower = Math.min(st.maxGridPower + 2, st.gridPower + 2);
     st.units.forEach(function (u) {
       if (hasRelic(st, 'spares')) { u.maxHp += 2; u.hp += 2; }
       if (hasRelic(st, 'plating')) { u.maxHp += 1; u.hp += 1; }
+      if (setRepair) { u.maxHp += 2; u.hp += 2; }
       D.PILOTS[u.type].skills.forEach(function (sid) {
         var sk = skillOf(u, sid);
-        u.charges[sid] = sk.charges + (hasRelic(st, 'coil') ? 1 : 0);
+        u.charges[sid] = sk.charges + (hasRelic(st, 'coil') ? 1 : 0) + (setPower ? 1 : 0);
       });
     });
     for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) {
@@ -1776,6 +1825,27 @@ window.SS = window.SS || {};
       spawnEnemy(st, en[0], en[1], en[2]);
     }
     st.units.forEach(function (u) { if (u.side === 'enemy') chooseTelegraph(st, u); });
+    // 유물: 신호탑(적 고정) · 지의(배럴 추가)
+    if (hasRelic(st, 'beacon')) {
+      var pinT = foes(st).filter(function (f) { return !f.boss; }).sort(function (a, b) {
+        return (Math.abs(a.x - st.core.x) + Math.abs(a.y - st.core.y)) - (Math.abs(b.x - st.core.x) + Math.abs(b.y - st.core.y));
+      })[0];
+      if (pinT) {
+        pinT.pin = 2;
+        st.log.push({ turn: 1, text: '신호탑 — ' + D.ENEMIES[pinT.type].name + ' 2턴 고정' });
+      }
+    }
+    if (hasRelic(st, 'sapper')) {
+      var rndS = mulberry32((st.rng + 4242) | 0), spots = [];
+      for (var sy = 0; sy < H; sy++) for (var sx = 0; sx < W; sx++) {
+        if (!D.TILES[tileAt(st, sx, sy)].pass) continue;
+        if (unitAt(st, sx, sy) || isCoreAt(st, sx, sy)) continue;
+        if (Math.abs(sx - st.core.x) + Math.abs(sy - st.core.y) < 2) continue;
+        spots.push({ x: sx, y: sy });
+      }
+      spots.sort(function () { return rndS() - 0.5; });
+      spots.slice(0, 2).forEach(function (q) { spawnBarrel(st, q.x, q.y); });
+    }
     var v = variantOf(run.seed, m.id, !!m.boss);
     if (v && !opts.noVariant) applyVariant(st, v);
     st.log.push({ turn: 1, text: '전투 개시 — ' + st.turns + '턴을 버티세요.' });
@@ -1882,6 +1952,9 @@ window.SS = window.SS || {};
     target.hp -= dmg;
     emit(st, { type: 'hit', uid: target.uid, x: target.x, y: target.y, dmg: dmg, hp: Math.max(0, target.hp), side: target.side });
     if (target.hp <= 0) killUnit(st, target, opts.cause || 'damage');
+    else if (target.side === 'enemy' && opts.cause === 'attack' && hasRelic(st, 'executor') && target.hp <= 2) {
+      killUnit(st, target, 'executor');
+    }
   }
 
   function killUnit(st, u, cause) {
@@ -1908,11 +1981,20 @@ window.SS = window.SS || {};
     st.stats.coreDamage += dmg;
     emit(st, { type: 'coreHit', x: st.core.x, y: st.core.y, dmg: dmg, power: st.gridPower });
     st.log.push({ turn: st.turn, text: '코어 피격 — 방어막 ' + st.gridPower });
+    if (hasRelic(st, 'warden')) {
+      var hurt = allies(st).filter(function (a) { return a.hp < a.maxHp; }).sort(function (a, b) {
+        return (a.hp / a.maxHp) - (b.hp / b.maxHp);
+      })[0];
+      if (hurt) {
+        hurt.hp = Math.min(hurt.maxHp, hurt.hp + 1);
+        emit(st, { type: 'heal', x: hurt.x, y: hurt.y, uid: hurt.uid, amount: 1 });
+      }
+    }
     if (st.gridPower <= 0) { st.phase = 'lose'; st.ended = 'core'; }
   }
 
   /* ---------------- 밀치기 / 끌기 ---------------- */
-  function collisionDmg(st) { return 1 + (hasRelic(st, 'plates') ? 1 : 0); }
+  function collisionDmg(st) { return 1 + (hasRelic(st, 'plates') ? 1 : 0) + (hasSet(st, 'impact') ? 1 : 0); }
   function collisionDmgTo(st, u) {
     var d = collisionDmg(st);
     if (u.side === 'ally' && hasRelic(st, 'dampener')) d = Math.max(1, d - 1);
@@ -1948,7 +2030,8 @@ window.SS = window.SS || {};
       if (other) {
         var cd = collisionDmg(st);
         emit(st, { type: 'collide', x: nx, y: ny, wall: false });
-        dealDamage(st, other, collisionDmgTo(st, other), { ignoreArmor: true, cause: 'collision' });
+        var extraP = (hasRelic(st, 'piston') && other.side === 'enemy') ? 1 : 0;
+        dealDamage(st, other, collisionDmgTo(st, other) + extraP, { ignoreArmor: true, cause: 'collision' });
         dealDamage(st, u, collisionDmgTo(st, u), { ignoreArmor: true, cause: 'collision' });
         st.stats.collisions++; st.stats.turnCollisions++;
         var oname = other.side === 'enemy' ? D.ENEMIES[other.type].name
@@ -1974,6 +2057,10 @@ window.SS = window.SS || {};
       }
       u.x = nx; u.y = ny;
       emit(st, { type: 'push', uid: u.uid, x: nx, y: ny });
+      if (u.side === 'enemy' && hasRelic(st, 'vane')) {
+        dealDamage(st, u, 1, { cause: 'impact', ignoreArmor: true });
+        if (!u.alive) return;
+      }
       // 빙판 미끄러짐
       if (t.slide && !u.flyer && !opts.noSlide && s === steps - 1) {
         var ex = u.x + d.x, ey = u.y + d.y;
@@ -2124,7 +2211,7 @@ window.SS = window.SS || {};
       if (!tgt || tgt.side !== 'enemy' || Math.abs(tgt.x - u.x) + Math.abs(tgt.y - u.y) !== 1) return { ok: false, msg: '인접한 적을 지정하세요.' };
       if (!sim) pushUndo(st, 'strike');
       var di = dirTo(u, tgt);
-      dealDamage(st, tgt, 1, { cause: 'attack' });
+      dealDamage(st, tgt, 1 + (hasRelic(st, 'battery') ? 1 : 0), { cause: 'attack' });
       if (tgt.alive) pushChain(st, tgt, di, 1);
       u.acted = true;
       return { ok: true, events: st._events };
@@ -2442,7 +2529,9 @@ window.SS = window.SS || {};
         var u = unitAt(st, c.x, c.y);
         if (!u || hitUids[u.uid]) return;
         hitUids[u.uid] = 1;
-        dealDamage(st, u, tg.dmg, { cause: 'attack' });
+        var dmgIn = tg.dmg;
+        if (u.side === 'ally' && hasRelic(st, 'chill')) dmgIn = Math.max(1, dmgIn - 1);
+        dealDamage(st, u, dmgIn, { cause: 'attack' });
         if (u.alive && tg.push) pushChain(st, u, tg.dir, tg.push);
       });
     });
@@ -2681,7 +2770,7 @@ window.SS = window.SS || {};
     moveMap: moveMap, pathTo: pathTo, skillTargets: skillTargets, applyAction: applyAction,
     enemyPhase: enemyPhase, preview: preview, undo: undo, canUndo: canUndo,
     pushUndo: pushUndo, teleTiles: teleTiles, telegraphMap: telegraphMap, clone: clone,
-    hasRelic: hasRelic, spawnEnemy: spawnEnemy, chooseTelegraph: chooseTelegraph,
+    hasRelic: hasRelic, hasSet: hasSet, setCount: setCount, spawnEnemy: spawnEnemy, chooseTelegraph: chooseTelegraph,
     dealDamage: dealDamage, hitCore: hitCore, checkObjective: checkObjective, nearestTarget: nearestTarget,
     dirTo: dirTo, isCoreAt: isCoreAt, setTile: setTile, mulberry32: mulberry32, hasSpawn: hasSpawn, forecast: forecast,
     variantOf: variantOf, VARIANTS: VARIANTS, layoutOf: layoutOf,
@@ -3709,7 +3798,8 @@ window.SS = window.SS || {};
       '<div class="squad-row" style="margin-top:.35rem">' + run.squad.map(function (p) {
         return '<span class="pchip"><img src="' + SS.asset(D.PILOTS[p].art) + '" alt=""><span>' + D.PILOTS[p].name + '</span></span>';
       }).join('') + '</div>' +
-      '<div class="relic-row" style="margin-top:.4rem">' + rl + '</div>';
+      '<div class="relic-row" style="margin-top:.4rem">' + rl + '</div>' +
+      '<div class="relic-row" style="margin-top:.4rem">' + setChips(run.relics) + '</div>';
 
     var rules = $('mapRules');
     if (rules) {
@@ -3841,6 +3931,16 @@ window.SS = window.SS || {};
     scheduleRunSave();
   }
 
+  function setChips(ids) {
+    ids = ids || [];
+    return Object.keys(D.RELIC_SETS).map(function (k) {
+      var s = D.RELIC_SETS[k], n = 0;
+      s.ids.forEach(function (id) { if (ids.indexOf(id) >= 0) n++; });
+      var on = n >= s.need;
+      return '<span class="setchip' + (on ? ' on' : '') + '" title="' + s.desc + '">' + s.name + ' ' + n + '/' + s.need + (on ? ' · ' + s.tag : '') + '</span>';
+    }).join('');
+  }
+
   function objState() {
     var o = st.objective, done = E.checkObjective(st);
     if (o.kind === 'collisions') return { text: '충돌 ' + st.stats.collisions + '/' + o.need + '회', done: done, broken: false };
@@ -3962,6 +4062,7 @@ window.SS = window.SS || {};
       '<div class="p-card panel objbox" style="padding:.45rem .55rem">' +
       '<div class="h">유물</div>' +
       '<div class="relic-row" style="margin-top:.3rem">' + (run.relics.length ? run.relics.map(function (id) { return '<span class="rtag">' + D.RELICS[id].name + '</span>'; }).join('') : '<span class="rtag empty">없음</span>') + '</div>' +
+      '<div class="relic-row" style="margin-top:.3rem">' + setChips(st.relics) + '</div>' +
       '</div>';
 
     var threats = E.foes(st).map(function (e) {
@@ -4502,10 +4603,16 @@ window.SS = window.SS || {};
   }
 
   function applyReward(o) {
+    var beforeSets = {};
+    Object.keys(D.RELIC_SETS).forEach(function (k) { beforeSets[k] = E.setCount({ relics: run.relics }, k) >= D.RELIC_SETS[k].need; });
     if (o.kind === 'upgrade') { run.upgrades[o.sid] = o.lv; }
     else if (o.kind === 'relic') { run.relics.push(o.id); save.seenRelics[o.id] = 1; }
     if (o.kind === 'upgrade') run.upgradeCount = (run.upgradeCount || 0) + 1;
     else if (o.kind === 'repair') { run.gridPower = Math.min(run.maxGridPower + 2, run.gridPower + o.amount); }
+    Object.keys(D.RELIC_SETS).forEach(function (k) {
+      var now = run.relics.filter(function (id) { return D.RELIC_SETS[k].ids.indexOf(id) >= 0; }).length >= D.RELIC_SETS[k].need;
+      if (now && !beforeSets[k]) flash(D.RELIC_SETS[k].name + ' 활성 — ' + D.RELIC_SETS[k].tag);
+    });
     persist();
     scheduleRunSave();
   }
@@ -4641,6 +4748,13 @@ window.SS = window.SS || {};
         return '<div class="cdx' + (seen ? '' : ' locked') + '">' + iconRelic() +
           '<div><div class="cn">' + (seen ? r.name : '???') + '</div><div class="cd">' + (seen ? r.desc : '보급에서 획득할 수 있습니다.') + '</div></div></div>';
       }).join('') + '</div>';
+    } else if (tab === 'set') {
+      body = '<div class="cdx-grid">' + Object.keys(D.RELIC_SETS).map(function (k) {
+        var s = D.RELIC_SETS[k];
+        return '<div class="cdx"><div><div class="cn">' + s.name + ' <small style="color:var(--muted)">' + s.need + '종</small></div>' +
+          '<div class="cd">' + s.desc + '</div><div class="cd" style="color:var(--amber2);margin-top:.15rem">' +
+          s.ids.map(function (id) { return D.RELICS[id].name; }).join(' · ') + '</div></div></div>';
+      }).join('') + '</div>';
     } else {
       body = D.ACHIEVEMENTS.map(function (a) {
         var on = save.ach[a.id];
@@ -4650,7 +4764,7 @@ window.SS = window.SS || {};
     }
     var box = modal('<div class="mhead"><div><div class="mtitle"><small>ARCHIVE</small>도감</div></div><button class="iconBtn" data-x="close">✕</button></div>' +
       '<div class="tabs">' +
-      ['enemy:적', 'pilot:파일럿', 'relic:유물', 'ach:업적'].map(function (x) {
+      ['enemy:적', 'pilot:파일럿', 'relic:유물', 'set:세트', 'ach:업적'].map(function (x) {
         var p = x.split(':');
         return '<button class="tab' + (tab === p[0] ? ' on' : '') + '" data-tab="' + p[0] + '">' + p[1] + '</button>';
       }).join('') + '</div><div class="mbody">' + body + '</div>', null, '.mbox.wide');
