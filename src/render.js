@@ -61,10 +61,12 @@
 
   R.syncTiles = function () {
     var cells = $board.children;
+    var fires = {};
+    (st.burns || []).forEach(function (b) { fires[b.x + ',' + b.y] = 1; });
     for (var y = 0; y < 6; y++) for (var x = 0; x < 6; x++) {
       var d = cells[y * 6 + x];
       var c = st.map[y][x];
-      d.className = tileCls(c);
+      d.className = tileCls(c) + (fires[x + ',' + y] ? ' burning' : '');
       var t = D.TILES[c];
       if (t && t.tex) d.style.setProperty('--tex', 'url(' + SS.asset(t.tex) + ')');
       else d.style.removeProperty('--tex');
@@ -327,6 +329,21 @@
       } else if (ev.type === 'heal') {
         num(ev.x, ev.y, '+' + ev.amount, 'heal');
         spark(ev.x, ev.y, '#8ff0b4', 8);
+      } else if (ev.type === 'ignite') {
+        burstRing(ev.x, ev.y, '#ff7a2a');
+        spark(ev.x, ev.y, '#ffb03a', 10);
+        shake = Math.max(shake, 2);
+      } else if (ev.type === 'burn') {
+        num(ev.x, ev.y, '-' + ev.dmg, 'dmg');
+        flashUnit(ev.uid);
+        spark(ev.x, ev.y, '#ff8a3a', 7);
+      } else if (ev.type === 'burnout') {
+        spark(ev.x, ev.y, '#8a6a4a', 4);
+      } else if (ev.type === 'breakwall') {
+        burstRing(ev.x, ev.y, '#c8b48a');
+        spark(ev.x, ev.y, '#d8c8a8', 12);
+        shake = Math.max(shake, 7);
+        num(ev.x, ev.y, '분쇄', 'collide');
       } else if (ev.type === 'terrain') {
         burstRing(ev.x, ev.y, ev.kind === 'lava' ? '#ff7a3a' : '#9fe0ff');
       } else if (ev.type === 'burst') {

@@ -151,6 +151,9 @@
       turns: m.turns,
       phase: 'player',
       relics: run.relics.slice(),
+      burns: [],
+      elite: !!opts.elite,
+      rush: opts.rush || 0,
       rng: run.seed + m.id.charCodeAt(1) * 977 + (opts.wave || 0) * 31,
       uid: 1,
       undo: [],
@@ -200,13 +203,14 @@
       });
     });
     // 유물: 체력/충전 보정
-    var setPower = hasSet(st, 'power'), setRepair = hasSet(st, 'repair');
+    var setPower = hasSet(st, 'power'), setRepair = hasSet(st, 'repair'), setMob = hasSet(st, 'mobility');
     if (hasRelic(st, 'reserve')) st.gridPower = Math.min(st.maxGridPower + 2, st.gridPower + 1);
     if (setPower) st.gridPower = Math.min(st.maxGridPower + 2, st.gridPower + 2);
     st.units.forEach(function (u) {
       if (hasRelic(st, 'spares')) { u.maxHp += 2; u.hp += 2; }
       if (hasRelic(st, 'plating')) { u.maxHp += 1; u.hp += 1; }
       if (setRepair) { u.maxHp += 2; u.hp += 2; }
+      if (setMob) u.move += 1;
       if (run.squad.indexOf('pin') >= 0) { u.maxHp += 1; u.hp += 1; }
       D.PILOTS[u.type].skills.forEach(function (sid) {
         var sk = skillOf(u, sid);
@@ -271,6 +275,32 @@
       }
     }
     st.log.push({ turn: 1, text: '전투 개시 — ' + st.turns + '턴을 버티세요.' });
+    if (st.elite) {
+      foes(st).forEach(function (u) { u.maxHp += 1; u.hp += 1; });
+      var rndE = mulberry32((st.rng + 5150) | 0), freeE = [];
+      for (var ey = 0; ey < H; ey++) for (var ex = 0; ex < W; ex++) {
+        if (!D.TILES[tileAt(st, ex, ey)].pass) continue;
+        if (unitAt(st, ex, ey) || isCoreAt(st, ex, ey)) continue;
+        if (Math.abs(ex - st.core.x) + Math.abs(ey - st.core.y) < 3) continue;
+        freeE.push({ x: ex, y: ey });
+      }
+      freeE.sort(function () { return rndE() - 0.5; });
+      var poolE = st.sector === 0 ? ['needler', 'charger', 'swarmer']
+        : st.sector === 1 ? ['welder', 'sniper', 'buster']
+          : st.sector === 2 ? ['reaver', 'leech', 'stalker'] : ['turret', 'sniper', 'reaver'];
+      var typE = poolE[Math.floor(rndE() * poolE.length) % poolE.length];
+      if (freeE.length) {
+        var exU = spawnEnemy(st, typE, freeE[0].x, freeE[0].y);
+        exU.maxHp += 1; exU.hp += 1;
+        chooseTelegraph(st, exU);
+      }
+      st.log.push({ turn: 1, text: '정예 부대 — 적이 강화되었습니다. 승리 시 스크랩 2배' });
+    }
+    if (opts.rush) {
+      var rk = opts.rush;
+      foes(st).forEach(function (u) { u.maxHp += rk * 2; u.hp += rk * 2; });
+      st.log.push({ turn: 1, text: '보스 러시 ' + rk + '단계 — 보스가 강화되었습니다' });
+    }
     if (st.modNote) st.log.push({ turn: 1, text: '변형: ' + st.modNote });
     st.log.push({ turn: 1, text: '적 ' + foes(st).length + '기 접근 — 예고선을 확인하세요' });
     st.log.push({ turn: 1, text: '보너스 목표 — ' + m.objective.text });
@@ -387,12 +417,21 @@
     if (u.side === 'enemy') {
       st.stats.kills++;
       if (cause === 'hazard') st.stats.hazardKills++;
+      if (cause === 'burn') st.stats.fireKills = (st.stats.fireKills || 0) + 1;
+      if (hasRelic(st, 'sparkplug')) igniteTile(st, u.x, u.y, 2);
     } else if (u.side === 'ally') {
       st.stats.losses++;
       st.log.push({ turn: st.turn, text: D.PILOTS[u.type].name + ' 기체 파괴' });
     } else {
       st.log.push({ turn: st.turn, text: '폭발 배럴이 터졌습니다' });
     }
+  }
+
+  /* 공격 피해 계수 (과압 밸브) */
+  function atkDmg(st, u, base) {
+    var d = base;
+    if (u && u.side === 'ally' && hasRelic(st, 'overdrive') && u.hp <= 3) d += 1;
+    return d;
   }
 
   function hitCore(st, amount, opts) {
@@ -430,8 +469,61 @@
     return t.hazard;
   }
 
+  /* 불길·용암 피해 (블레이즈·잔불 코어 면역) */
+  function lavaDmg(st, u) {
+    if (u.type === 'blaze') return 0;
+    var d = 4;
+    if (u.side === 'ally' && hasRelic(st, 'embercore')) d = Math.max(0, d - 2);
+    return d;
+  }
+
+  /* 불길 생성: 지나갈 수 있는 칸에만, 2턴 지속 후 원래 지형으로 복구 */
+  function igniteTile(st, x, y, turns) {
+    if (!inB(x, y)) return false;
+    var c = tileAt(st, x, y);
+    var t = D.TILES[c] || {};
+    if (t.tag === 'wall' || t.hazard) return false;
+    var dur = (turns || 2) + (hasSet(st, 'fire') ? 1 : 0);
+    for (var i = 0; i < st.burns.length; i++) {
+      if (st.burns[i].x === x && st.burns[i].y === y) {
+        if (st.burns[i].left < dur) st.burns[i].left = dur;
+        return true;
+      }
+    }
+    st.burns.push({ x: x, y: y, left: dur, orig: c });
+    setTile(st, x, y, '^');
+    emit(st, { type: 'ignite', x: x, y: y });
+    return true;
+  }
+
+  /* 불길 피해 정산 후 지속 턴 감소 */
+  function tickBurns(st) {
+    var base = 1 + (hasSet(st, 'fire') ? 1 : 0) + (hasRelic(st, 'cinder') ? 1 : 0);
+    st.burns.forEach(function (b) {
+      var u = unitAt(st, b.x, b.y);
+      if (!u || !u.alive) return;
+      if (u.side === 'ally' && u.type === 'blaze') return;
+      var dmg = base;
+      if (u.side === 'ally' && hasRelic(st, 'embercore')) dmg = Math.max(0, dmg - 2);
+      if (dmg <= 0) return;
+      emit(st, { type: 'burn', x: b.x, y: b.y, uid: u.uid, dmg: dmg });
+      dealDamage(st, u, dmg, { ignoreArmor: true, cause: 'burn' });
+    });
+    var keep = [];
+    st.burns.forEach(function (b) {
+      b.left -= 1;
+      if (b.left > 0) { keep.push(b); return; }
+      if (b.orig !== '^') {
+        setTile(st, b.x, b.y, b.orig);
+        emit(st, { type: 'burnout', x: b.x, y: b.y });
+      }
+    });
+    st.burns = keep;
+  }
+
   function pushChain(st, u, dirIdx, steps, opts) {
     opts = opts || {};
+    if (u.side === 'ally' && hasRelic(st, 'gyro') && steps > 1) steps = 1;
     var d = DIR[dirIdx];
     for (var s = 0; s < steps; s++) {
       if (!u.alive) return;
@@ -441,6 +533,11 @@
       if (t.tag === 'wall') {
         dealDamage(st, u, collisionDmg(st), { ignoreArmor: true, cause: 'collision' });
         emit(st, { type: 'collide', x: nx, y: ny, wall: true });
+        if (hasRelic(st, 'sledge') && u.side === 'enemy' && c === '#') {
+          setTile(st, nx, ny, '.');
+          emit(st, { type: 'breakwall', x: nx, y: ny });
+          st.log.push({ turn: st.turn, text: '충격 분쇄기 — 잔해 벽을 부수었습니다' });
+        }
         return;
       }
       if (isCoreAt(st, nx, ny)) {
@@ -470,7 +567,9 @@
           return;
         }
         if (hz === 'lava') {
-          dealDamage(st, u, 4, { ignoreArmor: true, cause: 'hazard' });
+          var ld = lavaDmg(st, u);
+          if (ld === 0) { u.x = nx; u.y = ny; emit(st, { type: 'push', uid: u.uid, x: nx, y: ny }); continue; }
+          dealDamage(st, u, ld, { ignoreArmor: true, cause: 'hazard' });
           if (u.alive) { u.x = nx; u.y = ny; }
         } else {
           killUnit(st, u, 'hazard');
@@ -523,7 +622,12 @@
       if (hz) {
         emit(st, { type: 'hazard', x: nx, y: ny, kind: hz, uid: u.uid });
         if (u.boss) { dealDamage(st, u, hz === 'lava' ? 4 : 3, { ignoreArmor: true, cause: 'hazard' }); return; }
-        if (hz === 'lava') { dealDamage(st, u, 4, { ignoreArmor: true, cause: 'hazard' }); if (u.alive) { u.x = nx; u.y = ny; } }
+        if (hz === 'lava') {
+          var ld2 = lavaDmg(st, u);
+          if (ld2 === 0) { u.x = nx; u.y = ny; emit(st, { type: 'pull', uid: u.uid, x: nx, y: ny }); continue; }
+          dealDamage(st, u, ld2, { ignoreArmor: true, cause: 'hazard' });
+          if (u.alive) { u.x = nx; u.y = ny; }
+        }
         else killUnit(st, u, 'hazard');
         return;
       }
@@ -550,6 +654,13 @@
           x = u.x + DIR[i].x * r; y = u.y + DIR[i].y * r;
           if (!inB(x, y)) break;
           if (D.TILES[tileAt(st, x, y)].tag === 'wall') break;
+          if (sk.kind === 'fire') {
+            var ft = D.TILES[tileAt(st, x, y)];
+            if (!ft.pass || ft.hazard || isCoreAt(st, x, y)) break;
+            if (unitAt(st, x, y)) break;
+            out.push({ x: x, y: y });
+            continue;
+          }
           var tu = unitAt(st, x, y);
           if (tu) {
             if (tu.side === 'enemy' && sk.kind !== 'leap') out.push({ x: x, y: y });
@@ -639,7 +750,7 @@
       if (!tgt || tgt.side !== 'enemy' || Math.abs(tgt.x - u.x) + Math.abs(tgt.y - u.y) !== 1) return { ok: false, msg: '인접한 적을 지정하세요.' };
       if (!sim) pushUndo(st, 'strike');
       var di = dirTo(u, tgt);
-      dealDamage(st, tgt, 1 + (hasRelic(st, 'battery') ? 1 : 0), { cause: 'attack' });
+      dealDamage(st, tgt, atkDmg(st, u, 1 + (hasRelic(st, 'battery') ? 1 : 0)), { cause: 'attack' });
       if (tgt.alive) pushChain(st, tgt, di, 1);
       u.acted = true;
       return { ok: true, events: st._events };
@@ -657,12 +768,12 @@
 
     if (sk.kind === 'push') {
       var d0 = dirTo(u, { x: action.x, y: action.y });
-      dealDamage(st, tunit, sk.dmg, { cause: 'attack' });
+      dealDamage(st, tunit, atkDmg(st, u, sk.dmg), { cause: 'attack' });
       if (tunit.alive) pushChain(st, tunit, d0, sk.push + pushBonus);
       emit(st, { type: 'zap', x: action.x, y: action.y, skill: sid });
     } else if (sk.kind === 'pull') {
       var d1 = dirTo({ x: action.x, y: action.y }, u); // 끌려오는 방향
-      dealDamage(st, tunit, sk.dmg, { cause: 'attack' });
+      dealDamage(st, tunit, atkDmg(st, u, sk.dmg), { cause: 'attack' });
       if (tunit.alive) pullChain(st, tunit, d1, (sk.pull + (hasRelic(st, 'tether') ? 1 : 0)));
       emit(st, { type: 'zap', x: action.x, y: action.y, skill: sid });
     } else if (sk.kind === 'burst') {
@@ -679,7 +790,7 @@
       }
       emit(st, { type: 'burst', x: u.x, y: u.y, r: sk.range, skill: sid });
       hit.forEach(function (h) {
-        dealDamage(st, h.u, sk.dmg, { cause: 'attack' });
+        dealDamage(st, h.u, atkDmg(st, u, sk.dmg), { cause: 'attack' });
         if (h.u.alive) {
           if (sk.pin) {
             h.u.pin = sk.pin;
@@ -712,7 +823,7 @@
       }
       seq.forEach(function (t, ti) {
         var dmg0 = sk.dmg - (ti > 0 ? 1 : 0);
-        dealDamage(st, t, Math.max(1, dmg0), { cause: 'attack' });
+        dealDamage(st, t, atkDmg(st, u, Math.max(1, dmg0)), { cause: 'attack' });
         if (t.alive) {
           var from = ti === 0 ? u : seq[ti - 1];
           pushChain(st, t, dirTo(from, t), sk.push + pushBonus);
@@ -730,7 +841,7 @@
       }
       emit(st, { type: 'push', uid: u.uid, x: u.x, y: u.y });
     } else if (sk.kind === 'lock') {
-      dealDamage(st, tunit, sk.dmg, { cause: 'attack' });
+      dealDamage(st, tunit, atkDmg(st, u, sk.dmg), { cause: 'attack' });
       if (tunit.alive) {
         tunit.pin = sk.pinTurns || 2;
         emit(st, { type: 'lock', x: tunit.x, y: tunit.y, uid: tunit.uid });
@@ -749,7 +860,7 @@
         if (!dx && !dy) continue;
         var lu = unitAt(st, u.x + dx, u.y + dy);
         if (lu && lu.side === 'enemy') {
-          dealDamage(st, lu, sk.dmg, { cause: 'attack' });
+          dealDamage(st, lu, atkDmg(st, u, sk.dmg), { cause: 'attack' });
           if (lu.alive) pushChain(st, lu, dirTo(u, lu), 1 + pushBonus);
         }
       }
@@ -762,7 +873,7 @@
         var cu = unitAt(st, nx, ny);
         if (cu) {
           if (cu.side === 'ally') break;
-          dealDamage(st, cu, sk.dmg, { cause: 'attack' });
+          dealDamage(st, cu, atkDmg(st, u, sk.dmg), { cause: 'attack' });
           if (cu.alive) {
             pushChain(st, cu, cd2, 1 + pushBonus);
             if (cu.alive && cu.x === nx && cu.y === ny) break;
@@ -772,6 +883,36 @@
         u.x = nx; u.y = ny;
         emit(st, { type: 'step', uid: u.uid, x: u.x, y: u.y, i: stp });
       }
+    } else if (sk.kind === 'fire') {
+      var fd = dirTo(u, { x: action.x, y: action.y });
+      emit(st, { type: 'zap', x: action.x, y: action.y, skill: sid });
+      var fx = action.x, fy = action.y, lit = 0;
+      while (lit < 2) {
+        if (!inB(fx, fy)) break;
+        var ft2 = D.TILES[tileAt(st, fx, fy)];
+        if (!ft2.pass || ft2.hazard) break;
+        if (unitAt(st, fx, fy)) break;
+        if (!igniteTile(st, fx, fy, sk.turns || 2)) break;
+        lit++;
+        fx += DIR[fd].x; fy += DIR[fd].y;
+      }
+      if (lit) st.log.push({ turn: st.turn, text: '점화 — ' + lit + '칸에 불길이 새겨졌습니다' });
+    } else if (sk.kind === 'firepush') {
+      var hitF = [];
+      for (var dF = 0; dF < 4; dF++) {
+        var ax2 = u.x + DIR[dF].x, ay2 = u.y + DIR[dF].y;
+        var au2 = unitAt(st, ax2, ay2);
+        if (au2 && au2.side === 'enemy') hitF.push({ u: au2, dir: dF });
+      }
+      emit(st, { type: 'burst', x: u.x, y: u.y, r: 1, skill: sid });
+      hitF.forEach(function (h) {
+        dealDamage(st, h.u, atkDmg(st, u, sk.dmg), { cause: 'attack' });
+        if (h.u.alive) {
+          pushChain(st, h.u, h.dir, sk.push + pushBonus);
+          if (h.u.alive) igniteTile(st, h.u.x, h.u.y, sk.turns || 2);
+        }
+      });
+      if (hitF.length) st.log.push({ turn: st.turn, text: '점화 밀치기 — 적 ' + hitF.length + '기를 태워 밀어냈습니다' });
     }
 
     u.charges[sid] = Math.max(0, u.charges[sid] - 1);
@@ -1097,6 +1238,10 @@
       if (d && d.selfd && e.alive) killUnit(st, e, 'self');
     });
 
+    // 5.5) 불길 피해 · 소화
+    tickBurns(st);
+    if (st.phase === 'lose') return st._events;
+
     // 6) 새 예고선
     foes(st).forEach(function (e) { chooseTelegraph(st, e); });
 
@@ -1259,7 +1404,8 @@
     dealDamage: dealDamage, hitCore: hitCore, checkObjective: checkObjective, nearestTarget: nearestTarget,
     dirTo: dirTo, isCoreAt: isCoreAt, setTile: setTile, mulberry32: mulberry32, hasSpawn: hasSpawn, forecast: forecast,
     variantOf: variantOf, VARIANTS: VARIANTS, layoutOf: layoutOf,
-    spawnBarrel: spawnBarrel, explode: explode, VARIANTS2: null
+    spawnBarrel: spawnBarrel, explode: explode, VARIANTS2: null,
+    igniteTile: igniteTile, tickBurns: tickBurns, lavaDmg: lavaDmg, atkDmg: atkDmg
   };
 
   // 스폰용 약한 적

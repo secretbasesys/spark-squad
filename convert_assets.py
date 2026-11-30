@@ -103,7 +103,7 @@ def save_scene(name, w=1280, h=720, q=78):
 SPRITES = ["u_ram", "u_hook", "u_swap", "u_nova",
            "e_needler", "e_slammer", "e_charger", "e_spawner", "e_beam", "e_shield",
            "e_reaver", "e_drone", "e_welder", "obj_core", "p_barrel", "e_buster", "u_pin",
-           "u_volt", "e_sniper", "e_swarmer", "e_turret", "e_leech", "e_stalker"]
+           "u_volt", "u_blaze", "e_sniper", "e_swarmer", "e_turret", "e_leech", "e_stalker"]
 BOSSES = ["b_thorn", "b_forge", "b_frost", "b_eater"]
 TILES = ["t_grass", "t_lava", "t_ice", "t_metal", "t_water", "t_wall", "t_chasm", "t_crack"]
 SCENES = ["bg_title", "bg_field", "bg_volcano", "bg_glacier", "bg_orbit"]

@@ -145,6 +145,11 @@ JOBS = [
  ("b_eater",
   "boss sprite, colossal core eating machine, floating pitch black sphere wrapped in orbiting cables and shattered reactor plating, "
   "one huge glowing pale blue eye, long energy siphon tendrils reaching out, cracked white hot seams, front view, imposing, " + PIX + CHROMA),
+ # ---------------- v2.12 추가: 7번째 파일럿 블레이즈 ----------------
+ ("u_blaze",
+  "friendly mech unit sprite, compact fire-themed tactical robot with a heavy furnace backpack venting orange flame, "
+  "glowing ember orange visor slit, heat-proof dark charcoal and rusty red plating with brass pipes, one arm a wide flame nozzle, "
+  "short sturdy legs, standing three-quarter view facing right, cute but sturdy proportions, " + PIX + CHROMA),
  ("bg_orbit",
   "wide pixel art battle background, 16-bit: ruined orbital space station interior, giant cracked circular viewport showing a blue planet and stars, "
   "floating debris, steel catwalks and red warning lights, dark teal palette, empty middle area, " + PIX + ", no text, no characters"),

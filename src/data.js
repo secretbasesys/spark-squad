@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.10.0';
+  D.VERSION = '2.13.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -67,6 +67,13 @@ window.SS = window.SS || {};
       passive: { name: '과전류', desc: '연쇄 번개 연쇄 수 +1' },
       line: '번개 사슬로 적을 엮어 연쇄 피해를 넘기고 밀어낸다.',
       bio: '송전탑 수리용 감전 정비기. 등에 진 테슬라 코일이 아직 과충전 상태다.'
+    },
+    blaze: {
+      id: 'blaze', name: '블레이즈', call: 'BLAZE', role: '화염 책략', hp: 6, move: 2, art: 'u_blaze',
+      tag: '#ff6a3d', skills: ['ignite', 'flamepush'],
+      passive: { name: '발화 코팅', desc: '불길·용암 지형 피해를 받지 않습니다' },
+      line: '불을 지르고 밀어 넣는다. 지형을 태워 적의 발을 묶는 화염 책략가.',
+      bio: '용광로 협곡의 폐열 회수기. 스스로를 태우지 않는 내열 장갑을 두르고 있다.'
     }
   };
 
@@ -147,6 +154,20 @@ window.SS = window.SS || {};
       lv: [{ dmg: 1, push: 1, pin: 1, text: '피해 1 · 밀치기 1 · 감전 1턴' },
         { dmg: 2, push: 1, pin: 1, text: '피해 2 · 밀치기 1 · 감전 1턴' },
         { dmg: 2, push: 2, pin: 2, text: '피해 2 · 밀치기 2 · 감전 2턴' }]
+    },
+    ignite: {
+      id: 'ignite', name: '점화', pilot: 'blaze', kind: 'fire', range: 3, need: 'empty', dirs: 'line',
+      charges: 3, dmg: 1, turns: 2,
+      desc: '일직선 안의 빈 칸에 불길을 지릅니다. 불길은 2턴 동안 타오르며 그 위의 적을 태웁니다.',
+      lv: [{ dmg: 1, turns: 2, text: '불길 2턴' }, { dmg: 1, turns: 3, text: '불길 3턴' }, { dmg: 1, turns: 3, range: 4, text: '불길 3턴 · 사거리 4' }]
+    },
+    flamepush: {
+      id: 'flamepush', name: '점화 밀치기', pilot: 'blaze', kind: 'firepush', range: 1, need: 'self', dirs: 'adj',
+      charges: 2, dmg: 1, push: 1, turns: 2,
+      desc: '인접한 모든 적을 밀쳐내고, 밀려난 자리에 불길을 붙입니다.',
+      lv: [{ dmg: 1, push: 1, turns: 2, text: '피해 1 · 밀치기 1 · 불길 2턴' },
+        { dmg: 2, push: 1, turns: 2, text: '피해 2 · 밀치기 1 · 불길 2턴' },
+        { dmg: 2, push: 2, turns: 3, text: '피해 2 · 밀치기 2 · 불길 3턴' }]
     }
   };
 
@@ -286,37 +307,50 @@ window.SS = window.SS || {};
     }
   };
 
-  /* ---------------- 유물 ---------------- */
+  /* ---------------- 유물 ----------------
+     tier: 1 일반(20) / 2 고급(28) / 3 전설(38) — 상점 진열 가격의 기준
+  ------------------------------------------------------------ */
   D.RELICS = {
-    plates: { id: 'plates', name: '강화 장갑판', icon: 'plates', desc: '모든 충돌 피해가 1 증가합니다.', tone: 'amber' },
-    hydraulic: { id: 'hydraulic', name: '유압 부스터', icon: 'hydraulic', desc: '밀치기 거리가 1칸 늘어납니다.', tone: 'cyan' },
-    coolant: { id: 'coolant', name: '냉각 팬', icon: 'coolant', desc: '코어가 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
-    spares: { id: 'spares', name: '예비 부품', icon: 'spares', desc: '전투 시작 시 모든 파일럿의 최대 체력 +2.', tone: 'green' },
-    magboots: { id: 'magboots', name: '자기 장화', icon: 'magboots', desc: '파일럿이 적에게 밀려나지 않습니다.', tone: 'amber' },
-    coil: { id: 'coil', name: '스파크 코일', icon: 'coil', desc: '모든 스킬 충전 횟수 +1.', tone: 'violet' },
-    scout: { id: 'scout', name: '정찰 드론', icon: 'scout', desc: '첫 턴에 모든 파일럿의 이동력 +1.', tone: 'green' },
-    capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', desc: '전투를 마칠 때마다 코어 내구도 +1.', tone: 'cyan' },
-    tether: { id: 'tether', name: '강화 사슬', icon: 'tether', desc: '끌어오는 거리가 1칸 늘어납니다.', tone: 'violet' },
-    bombkit: { id: 'bombkit', name: '격발 장치', icon: 'bombkit', desc: '배럴 폭발 피해가 1 증가합니다.', tone: 'amber' },
-    plating: { id: 'plating', name: '경량 장갑', icon: 'plating', desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' },
-    reserve: { id: 'reserve', name: '예비 동력', icon: 'reserve', desc: '전투를 시작할 때 코어 방어막 +1.', tone: 'cyan' },
-    dampener: { id: 'dampener', name: '충격 완화기', icon: 'dampener', desc: '파일럿이 충돌로 받는 피해가 1 줄어듭니다.', tone: 'violet' },
-    targeting: { id: 'targeting', name: '조준 보정기', icon: 'targeting', desc: '밀려나거나 끌려온 적이 1 피해를 더 받습니다.', tone: 'amber' },
-    vane: { id: 'vane', name: '풍향계', icon: 'vane', desc: '밀려난 적이 이동한 칸마다 1 피해를 더 받습니다.', tone: 'cyan' },
-    piston: { id: 'piston', name: '유압 피스톤', icon: 'piston', desc: '적이 충돌할 때 충돌 피해가 1 증가합니다.', tone: 'amber' },
-    beacon: { id: 'beacon', name: '신호탑', icon: 'beacon', desc: '전투 시작 시 가장 가까운 적 1기를 2턴 고정합니다.', tone: 'violet' },
-    sapper: { id: 'sapper', name: '폭발물 설계도', icon: 'sapper', desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
-    battery: { id: 'battery', name: '예비 전지', icon: 'battery', desc: '기본 타격 피해가 1 증가합니다(충전 소모 없음).', tone: 'cyan' },
-    warden: { id: 'warden', name: '수호 프로토콜', icon: 'warden', desc: '코어가 피해를 받을 때마다 가장 지친 파일럿을 1 회복합니다.', tone: 'green' },
-    chill: { id: 'chill', name: '냉각 코어', icon: 'chill', desc: '적의 공격으로 아군이 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
-    executor: { id: 'executor', name: '집행 장치', icon: 'executor', desc: '공격으로 HP 2 이하인 적을 명중하면 즉시 파괴합니다.', tone: 'violet' }
+    plates: { id: 'plates', name: '강화 장갑판', icon: 'plates', tier: 2, desc: '모든 충돌 피해가 1 증가합니다.', tone: 'amber' },
+    hydraulic: { id: 'hydraulic', name: '유압 부스터', icon: 'hydraulic', tier: 2, desc: '밀치기 거리가 1칸 늘어납니다.', tone: 'cyan' },
+    coolant: { id: 'coolant', name: '냉각 팬', icon: 'coolant', tier: 2, desc: '코어가 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
+    spares: { id: 'spares', name: '예비 부품', icon: 'spares', tier: 1, desc: '전투 시작 시 모든 파일럿의 최대 체력 +2.', tone: 'green' },
+    magboots: { id: 'magboots', name: '자기 장화', icon: 'magboots', tier: 1, desc: '파일럿이 적에게 밀려나지 않습니다.', tone: 'amber' },
+    coil: { id: 'coil', name: '스파크 코일', icon: 'coil', tier: 3, desc: '모든 스킬 충전 횟수 +1.', tone: 'violet' },
+    scout: { id: 'scout', name: '정찰 드론', icon: 'scout', tier: 1, desc: '첫 턴에 모든 파일럿의 이동력 +1.', tone: 'green' },
+    capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', tier: 1, desc: '전투를 마칠 때마다 코어 내구도 +1.', tone: 'cyan' },
+    tether: { id: 'tether', name: '강화 사슬', icon: 'tether', tier: 2, desc: '끌어오는 거리가 1칸 늘어납니다.', tone: 'violet' },
+    bombkit: { id: 'bombkit', name: '격발 장치', icon: 'bombkit', tier: 1, desc: '배럴 폭발 피해가 1 증가합니다.', tone: 'amber' },
+    plating: { id: 'plating', name: '경량 장갑', icon: 'plating', tier: 1, desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' },
+    reserve: { id: 'reserve', name: '예비 동력', icon: 'reserve', tier: 1, desc: '전투를 시작할 때 코어 방어막 +1.', tone: 'cyan' },
+    dampener: { id: 'dampener', name: '충격 완화기', icon: 'dampener', tier: 1, desc: '파일럿이 충돌로 받는 피해가 1 줄어듭니다.', tone: 'violet' },
+    targeting: { id: 'targeting', name: '조준 보정기', icon: 'targeting', tier: 1, desc: '밀려나거나 끌려온 적이 1 피해를 더 받습니다.', tone: 'amber' },
+    vane: { id: 'vane', name: '풍향계', icon: 'vane', tier: 3, desc: '밀려난 적이 이동한 칸마다 1 피해를 더 받습니다.', tone: 'cyan' },
+    piston: { id: 'piston', name: '유압 피스톤', icon: 'piston', tier: 2, desc: '적이 충돌할 때 충돌 피해가 1 증가합니다.', tone: 'amber' },
+    beacon: { id: 'beacon', name: '신호탑', icon: 'beacon', tier: 2, desc: '전투 시작 시 가장 가까운 적 1기를 2턴 고정합니다.', tone: 'violet' },
+    sapper: { id: 'sapper', name: '폭발물 설계도', icon: 'sapper', tier: 2, desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
+    battery: { id: 'battery', name: '예비 전지', icon: 'battery', tier: 1, desc: '기본 타격 피해가 1 증가합니다(충전 소모 없음).', tone: 'cyan' },
+    warden: { id: 'warden', name: '수호 프로토콜', icon: 'warden', tier: 2, desc: '코어가 피해를 받을 때마다 가장 지친 파일럿을 1 회복합니다.', tone: 'green' },
+    chill: { id: 'chill', name: '냉각 코어', icon: 'chill', tier: 2, desc: '적의 공격으로 아군이 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
+    executor: { id: 'executor', name: '집행 장치', icon: 'executor', tier: 3, desc: '공격으로 HP 2 이하인 적을 명중하면 즉시 파괴합니다.', tone: 'violet' },
+    magnet: { id: 'magnet', name: '파편 자석', icon: 'magnet', tier: 1, desc: '전투를 마칠 때마다 스크랩을 5 더 받습니다.', tone: 'amber' },
+    toolbox: { id: 'toolbox', name: '정비 공구함', icon: 'toolbox', tier: 2, desc: '상점·정비소의 코어 수리량이 2 증가합니다.', tone: 'green' },
+    salvage: { id: 'salvage', name: '재활용 장치', icon: 'salvage', tier: 2, desc: '상점의 모든 가격이 20% 내려갑니다.', tone: 'amber' },
+    embercore: { id: 'embercore', name: '잔불 코어', icon: 'embercore', tier: 2, desc: '불길·용암 지형에서 아군이 받는 피해가 2 줄어듭니다.', tone: 'amber' },
+    sparkplug: { id: 'sparkplug', name: '점화 플러그', icon: 'sparkplug', tier: 3, desc: '아군이 적을 처치하면 그 자리에 2턴 불길이 남습니다.', tone: 'amber' },
+    cinder: { id: 'cinder', name: '잿더미 촉매', icon: 'cinder', tier: 2, desc: '불타는 칸 위의 적이 불길 피해를 1 더 받고, 불길이 1턴 더 지속됩니다.', tone: 'amber' },
+    sledge: { id: 'sledge', name: '충격 분쇄기', icon: 'sledge', tier: 3, desc: '적을 벽으로 밀어 충돌시키면 그 벽(잔해)이 무너져 통로가 열립니다.', tone: 'violet' },
+    gyro: { id: 'gyro', name: '자이로 안정기', icon: 'gyro', tier: 2, desc: '아군이 적에게 밀려날 때 1칸만 밀립니다.', tone: 'cyan' },
+    overdrive: { id: 'overdrive', name: '과압 밸브', icon: 'overdrive', tier: 3, desc: '체력 3 이하인 파일럿의 모든 공격 피해가 1 증가합니다.', tone: 'amber' }
   };
 
-  /* ---------------- 유물 세트 (시너지) ---------------- */
+  D.RELIC_TIER_PRICE = { 1: 20, 2: 28, 3: 38 };
+
+  /* ---------------- 유물 세트 (시너지 5종) ---------------- */
   D.RELIC_SETS = {
     impact: {
       id: 'impact', name: '충격 세트', need: 3, tone: 'amber',
-      ids: ['plates', 'hydraulic', 'targeting', 'vane', 'piston'],
+      ids: ['plates', 'hydraulic', 'targeting', 'vane', 'piston', 'sledge'],
       desc: '충격 계열 유물 3종 보유 — 모든 충돌 피해 +1',
       tag: '충돌 +1'
     },
@@ -328,11 +362,79 @@ window.SS = window.SS || {};
     },
     repair: {
       id: 'repair', name: '정비 세트', need: 3, tone: 'green',
-      ids: ['spares', 'plating', 'dampener', 'warden', 'chill'],
+      ids: ['spares', 'plating', 'dampener', 'warden', 'chill', 'toolbox'],
       desc: '정비 계열 유물 3종 보유 — 모든 파일럿 최대 체력 +2',
       tag: '체력 +2'
+    },
+    fire: {
+      id: 'fire', name: '소이 세트', need: 3, tone: 'amber',
+      ids: ['embercore', 'sparkplug', 'cinder'],
+      desc: '화염 계열 유물 3종 보유 — 불길 지속 +1턴, 불길 피해 +1',
+      tag: '불길 강화'
+    },
+    mobility: {
+      id: 'mobility', name: '기동 세트', need: 3, tone: 'green',
+      ids: ['magboots', 'scout', 'gyro'],
+      desc: '기동 계열 유물 3종 보유 — 모든 파일럿 이동력 +1',
+      tag: '이동력 +1'
     }
   };
+
+  /* ---------------- 작전 지도 노드 ----------------
+     섹터마다 3단계. 각 단계에서 경로를 고릅니다.
+  ------------------------------------------------------------ */
+  D.NODE_TYPES = {
+    battle: { id: 'battle', label: '전투', tag: 'BATTLE', mark: '⚔' },
+    elite: { id: 'elite', label: '정예전', tag: 'ELITE', mark: '✦' },
+    shop: { id: 'shop', label: '상점', tag: 'SHOP', mark: '₩' },
+    rest: { id: 'rest', label: '정비소', tag: 'REST', mark: '✚' },
+    boss: { id: 'boss', label: '보스', tag: 'BOSS', mark: '☠' }
+  };
+
+  D.TRACK = function (si) {
+    var list = D.MISSIONS.filter(function (m) { return m.sector === si; });
+    var a = list[0], b = list[1] || list[0];
+    var boss = list.filter(function (m) { return m.boss; })[0] || list[list.length - 1];
+    return [
+      {
+        stage: 0, opts: [
+          { id: 'a', kind: 'battle', mission: a.id, name: a.name },
+          { id: 'ae', kind: 'elite', mission: a.id, name: a.name + ' · 정예' }
+        ]
+      },
+      {
+        stage: 1, opts: [
+          { id: 'b', kind: 'battle', mission: b.id, name: b.name },
+          { id: 'be', kind: 'elite', mission: b.id, name: b.name + ' · 정예' },
+          { id: 'shop', kind: 'shop', name: '스크랩 상점' },
+          { id: 'rest', kind: 'rest', name: '정비소' }
+        ]
+      },
+      {
+        stage: 2, opts: [
+          { id: 'boss', kind: 'boss', mission: boss.id, name: boss.name }
+        ]
+      }
+    ];
+  };
+
+  D.nodeById = function (si, id) {
+    var tr = D.TRACK(si);
+    for (var i = 0; i < tr.length; i++) for (var j = 0; j < tr[i].opts.length; j++) if (tr[i].opts[j].id === id) return tr[i].opts[j];
+    return null;
+  };
+
+  /* ---------------- 스크랩 상점 ---------------- */
+  D.SHOP = {
+    relic: { base: 0 },
+    repair: { scrap: 12, amount: 2, name: '코어 수리', desc: '방어막 +2' },
+    upgrade: { scrap: 18, name: '스킬 강화', desc: '무작위 스킬 1단계 강화' },
+    maxcore: { scrap: 34, name: '동력 증설', desc: '최대 방어막 +1' }
+  };
+  D.SCRAP = { win: 8, elite: 16, boss: 20, obj: 4, magnet: 5 };
+
+  /* ---------------- 보스 러시 ---------------- */
+  D.RUSH = ['s1c', 's2c', 's3c', 's4c'];
 
   /* ---------------- 섹터 ---------------- */
   D.SECTORS = [
@@ -731,7 +833,13 @@ window.SS = window.SS || {};
     { id: 'voltwin', name: '전격 지휘', desc: '볼트를 편성해 전투를 클리어했습니다.' },
     { id: 'codex14', name: '적 도감 완성', desc: '14종 이상의 적을 조우했습니다.' },
     { id: 'endless25', name: '무한 방어 25턴', desc: '무한 방어에서 25턴을 버텼습니다.' },
-    { id: 'clear4', name: '궤도 탈환', desc: '궤도 정거장의 코어 이터를 넘고 모든 코어를 되살렸습니다.' }
+    { id: 'clear4', name: '궤도 탈환', desc: '궤도 정거장의 코어 이터를 넘고 모든 코어를 되살렸습니다.' },
+    { id: 'elite1', name: '정예 사냥', desc: '정예 전투를 클리어했습니다.' },
+    { id: 'shop1', name: '첫 거래', desc: '스크랩 상점에서 처음으로 물건을 샀습니다.' },
+    { id: 'blaze1', name: '발화 지휘', desc: '블레이즈를 편성해 전투를 클리어했습니다.' },
+    { id: 'firehunt', name: '소이 작전', desc: '한 전투에서 불길로 적 3기를 태웠습니다.' },
+    { id: 'rush4', name: '보스 러시 정복', desc: '보스 러시 4연전을 모두 넘겼습니다.' },
+    { id: 'scrap120', name: '고물 재벌', desc: '작전 중 스크랩 120을 모았습니다.' }
   ];
 
   /* ---------------- 오늘의 도전 변형 ---------------- */
@@ -758,6 +866,9 @@ window.SS = window.SS || {};
     '물·용암·균열로 밀려난 기계는 파괴됩니다. 단, 비행 유닛은 지형을 무시합니다.',
     '빙판 위에서 밀린 유닛은 한 칸 더 미끄러집니다.',
     '소환 균열 위에 유닛을 올려두면 소환을 저지할 수 있습니다.',
-    '되돌리기는 무제한입니다. 마음껏 실험하고 최선의 수를 찾으세요.'
+    '되돌리기는 무제한입니다. 마음껏 실험하고 최선의 수를 찾으세요.',
+    '작전 지도에서는 매 단계마다 경로를 고릅니다. 정예전은 위험하지만 스크랩과 유물이 두둑합니다.',
+    '스크랩 상점과 정비소는 전투 없이 지나가는 노드입니다. 모은 스크랩으로 유물·수리·강화를 사세요.',
+    '불길은 지나갈 수 없는 지형입니다. 블레이즈로 적의 퇴로를 태워 가두세요.'
   ];
 })();
