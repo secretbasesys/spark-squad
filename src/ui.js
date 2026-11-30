@@ -21,7 +21,7 @@
 
   /* ---------------- 저장 ---------------- */
   function loadSave() {
-    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0, rushBest: 0, rushClears: 0, shopBuys: 0, scrapBest: 0, seedLog: [] };
+    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0, rushBest: 0, rushClears: 0, shopBuys: 0, scrapBest: 0, seedLog: [], shards: 0, meta: {} };
     try {
       var s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
       for (var k in d) if (s[k] === undefined) s[k] = d[k];
@@ -31,6 +31,8 @@
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
   UI.save = function () { return save; };
   UI.persist = persist;
+  function metaLv(id) { return (save.meta && save.meta[id]) || 0; }
+  function priceCut() { return 1 - 0.08 * metaLv('trade'); }
 
   /* ---------------- 진행 중인 작전 자동 저장 (v1.9) ---------------- */
   var saveTimer = null;
@@ -174,6 +176,11 @@
           fresh: function () { closeModal(); clearRunSave(); showRoster(); }
         });
     };
+    var metaBtn = $('btn-meta');
+    if (metaBtn) {
+      metaBtn.textContent = save.shards ? '강화 ◈' + save.shards : '강화';
+      metaBtn.onclick = function () { SS.audio.play('click'); showMeta(); };
+    }
     $('btn-codex').onclick = function () { SS.audio.play('click'); showCodex(); };
     $('btn-stats').onclick = function () { SS.audio.play('click'); showStats(); };
     $('btn-settings').onclick = function () { SS.audio.play('click'); showSettings(); };
@@ -284,15 +291,23 @@
       mode: mode,
       seed: opts.seed || ((Date.now() % 900000) + 1000),
       sector: 0, node: 0, path: [],
-      gridPower: (mode === 'rush' ? 10 : 10) - (asc >= 2 ? 2 : 0), maxGridPower: 12 - (asc >= 2 ? 2 : 0),
+      gridPower: (mode === 'rush' ? 10 + 2 * metaLv('rush') : 10 + metaLv('core')) - (asc >= 2 ? 2 : 0),
+      maxGridPower: 12 - (asc >= 2 ? 2 : 0),
       ascension: asc,
-      scrap: 0,
+      metaHull: metaLv('hull'),
+      scrap: metaLv('scrap') * 12,
       prof: {}, hpBonus: 0,
       relics: [], upgrades: {},
       squad: (picked && picked.length ? picked.slice() : ['ram', 'hook', 'swap']),
       cleared: [], history: [], rushRound: 0,
       stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, turns: 0, battles: 0 }
     };
+    if (metaLv('relic')) {
+      var pool0 = Object.keys(D.RELICS);
+      var r0 = pool0[Math.floor(Math.random() * pool0.length)];
+      run.relics.push(r0);
+      save.seenRelics[r0] = 1;
+    }
     save.runs++;
     persist();
     if (mode === 'rush') { showRushMap(); return; }
@@ -1146,6 +1161,10 @@
     run.stats.battles++;
     var gain = scrapGain(st, obj);
     st._scrapGain = gain;
+    var shardGain = (run.mode === 'rush' ? D.SHARDS.rushRound : D.SHARDS.win) + (st.elite ? D.SHARDS.elite : 0) + (m.boss ? D.SHARDS.boss : 0);
+    st._shardGain = shardGain;
+    save.shards = (save.shards || 0) + shardGain;
+    if (save.shards >= 30) save.ach.shards30 = true;
     run.scrap = (run.scrap || 0) + gain;
     if (run.scrap > (save.scrapBest || 0)) save.scrapBest = run.scrap;
     if (run.scrap >= 120) save.ach.scrap120 = true;
@@ -1272,7 +1291,7 @@
     var rerolls = run.rerolls || 0;
     var gain = (st && st._scrapGain) || 0;
     var html = '<div class="mhead"><div><div class="mtitle"><small>전투 승리' + (st.elite ? ' · 정예' : '') + '</small>보급 선택</div></div>' +
-      '<div class="scrap-badge">◈ +' + gain + '</div></div>' +
+      '<div class="scrap-badge">◈ +' + gain + ' · 파편 +' + ((st._shardGain) || 0) + '</div></div>' +
       '<div class="mbody"><p>' + st.mission.name + ' — ' + st.turns + '턴 방어 성공. 한 가지 보급을 선택하세요.</p>' +
       (obj ? '<div class="objrow done" style="margin-top:.4rem"><span class="dot"></span>보너스 목표 달성 — 방어막 +1</div>' : '<div class="objrow" style="margin-top:.4rem;color:var(--muted)"><span class="dot" style="background:#4a566e"></span>보너스 목표 미달</div>') +
       '<div class="objrow" style="margin-top:.35rem"><span class="dot" style="background:var(--amber)"></span>스크랩 +' + gain + ' — 상점에서 유물·수리·강화에 사용</div>' +
@@ -1339,6 +1358,77 @@
     });
     persist();
     scheduleRunSave();
+  }
+
+  /* ---------------- 코어 강화 (메타 진행) ---------------- */
+  function showMeta() {
+    var sh = save.shards || 0;
+    var html = '<div class="mhead"><div><div class="mtitle"><small>PERMANENT UPGRADE</small>코어 강화</div></div>' +
+      '<div class="scrap-badge">◈ ' + sh + ' 파편</div></div>' +
+      '<div class="mbody"><p>작전을 마치면 <b>코어 파편</b>이 쌓입니다. 파편으로 영구 강화를 사면 다음 작전부터 적용됩니다.</p>' +
+      '<div class="metagrid">';
+    D.META.forEach(function (m) {
+      var lv = metaLv(m.id), maxed = lv >= m.max, cost = maxed ? null : m.cost[lv];
+      var can = cost != null && sh >= cost;
+      var pips = '';
+      for (var i = 0; i < m.max; i++) pips += '<i class="' + (i < lv ? 'on' : '') + '"></i>';
+      html += '<button class="metacard' + (maxed ? ' maxed' : '') + (can ? '' : ' poor') + '" data-m="' + m.id + '">' +
+        '<span class="mic">' + m.icon + '</span>' +
+        '<span class="minfo"><b>' + m.name + '</b><span class="md">' + m.desc + '</span><span class="mpips">' + pips + '</span></span>' +
+        '<span class="mcost">' + (maxed ? 'MAX' : '◈ ' + cost) + '</span></button>';
+    });
+    html += '</div><div class="tipbox" style="margin-top:.5rem">파편은 전투 승리(1) · 정예(2) · 보스(3) · 완주(+15) · 러시 완주(+10)로 얻습니다.</div></div>' +
+      '<div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>';
+    modal(html, null, '.mbox.wide');
+    var box = $('mbox');
+    box.querySelectorAll('.metacard[data-m]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var m = D.META.filter(function (x) { return x.id === el.dataset.m; })[0];
+        var lv = metaLv(m.id);
+        if (lv >= m.max) return;
+        var cost = m.cost[lv];
+        if ((save.shards || 0) < cost) { flash('파편이 부족합니다'); SS.audio.play('block'); return; }
+        save.shards -= cost;
+        save.meta[m.id] = lv + 1;
+        if (!save.ach.meta1) { save.ach.meta1 = true; }
+        persist();
+        SS.audio.play('coin');
+        closeModal();
+        showMeta();
+        flash(m.name + ' Lv.' + (lv + 1) + ' — 다음 작전부터 적용');
+      });
+    });
+  }
+
+  /* ---------------- 엔딩 ---------------- */
+  function playEnding(cb) {
+    var el = document.createElement('div');
+    el.className = 'ending';
+    var lines = [
+      '무너진 송전탑 너머로 아침이 밝아온다.',
+      '다섯 섹터의 코어가 다시 숨을 쉬고, 도시의 창문마다 불이 하나씩 켜진다.',
+      '분대는 잔해 위에 서서, 아직 남은 신호를 기다린다.'
+    ];
+    el.innerHTML =
+      '<div class="ed-art" style="background-image:url(' + SS.asset('bg_ending') + ')"></div>' +
+      '<div class="ed-veil"></div>' +
+      '<div class="ed-copy"><small>OPERATION COMPLETE</small><b>도시에 다시 불이 켜졌다</b>' +
+      lines.map(function (l, i) { return '<p style="animation-delay:' + (0.5 + i * 0.9) + 's">' + l + '</p>'; }).join('') +
+      '<span class="ed-stat">완주 ' + (save.clears || 0) + '회 · 최고 위험도 ' + (save.ascUnlocked || 0) + ' · 코어 파편 ' + (save.shards || 0) + '</span>' +
+      '</div>' +
+      '<button class="btn primary ed-next">계속</button>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    SS.audio.play('win');
+    var done = false;
+    function next() {
+      if (done) return;
+      done = true;
+      el.classList.remove('show');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); cb(); }, 500);
+    }
+    el.querySelector('.ed-next').addEventListener('click', next);
+    setTimeout(function () { if (el.parentNode) el.querySelector('.ed-next').classList.add('ready'); }, 2600);
   }
 
   /* ---------------- 사건 노드 ---------------- */
@@ -1417,8 +1507,9 @@
   /* ---------------- 스크랩 상점 ---------------- */
   function relicPrice(id) {
     var base = D.RELIC_TIER_PRICE[D.RELICS[id].tier || 1];
-    return Math.round(base * (run.relics.indexOf('salvage') >= 0 ? 0.8 : 1));
+    return Math.round(base * (run.relics.indexOf('salvage') >= 0 ? 0.8 : 1) * priceCut());
   }
+  function servPrice(base) { return Math.round(base * priceCut()); }
 
   function repairAmount() { return D.SHOP.repair.amount + (run.relics.indexOf('toolbox') >= 0 ? 2 : 0); }
 
@@ -1451,9 +1542,9 @@
         '<span class="price">◈ ' + price + '</span></button>';
     });
     var servs = [
-      { id: 'repair', label: '코어 수리 +' + repairAmount(), desc: '코어 방어막을 ' + repairAmount() + ' 회복합니다.', price: D.SHOP.repair.scrap },
-      { id: 'upgrade', label: '스킬 강화 — ' + (ups.length ? D.SKILLS[ups[0].sid].name : '가능한 스킬 없음'), desc: ups.length ? D.SKILLS[ups[0].sid].text || ('Lv.' + (ups[0].lv + 1) + ' · ' + D.SKILLS[ups[0].sid].lv[ups[0].lv].text) : '분대 스킬이 모두 최대 단계입니다.', price: D.SHOP.upgrade.scrap, off: !ups.length },
-      { id: 'maxcore', label: '동력 증설 · 최대 방어막 +1', desc: '코어 최대 방어막이 늘고 즉시 1 회복됩니다.', price: D.SHOP.maxcore.scrap }
+      { id: 'repair', label: '코어 수리 +' + repairAmount(), desc: '코어 방어막을 ' + repairAmount() + ' 회복합니다.', price: servPrice(D.SHOP.repair.scrap) },
+      { id: 'upgrade', label: '스킬 강화 — ' + (ups.length ? D.SKILLS[ups[0].sid].name : '가능한 스킬 없음'), desc: ups.length ? D.SKILLS[ups[0].sid].text || ('Lv.' + (ups[0].lv + 1) + ' · ' + D.SKILLS[ups[0].sid].lv[ups[0].lv].text) : '분대 스킬이 모두 최대 단계입니다.', price: servPrice(D.SHOP.upgrade.scrap), off: !ups.length },
+      { id: 'maxcore', label: '동력 증설 · 최대 방어막 +1', desc: '코어 최대 방어막이 늘고 즉시 1 회복됩니다.', price: servPrice(D.SHOP.maxcore.scrap) }
     ];
     servs.forEach(function (s) {
       var can = (run.scrap || 0) >= s.price && !s.off;
@@ -1474,15 +1565,15 @@
         price = relicPrice(id);
         o = { kind: 'relic', id: id };
       } else if (kind === 'repair') {
-        price = D.SHOP.repair.scrap;
+        price = servPrice(D.SHOP.repair.scrap);
         o = { kind: 'repair', amount: repairAmount() };
       } else if (kind === 'upgrade') {
         var up = availableUpgrades()[0];
         if (!up) return;
-        price = D.SHOP.upgrade.scrap;
+        price = servPrice(D.SHOP.upgrade.scrap);
         o = up;
       } else if (kind === 'maxcore') {
-        price = D.SHOP.maxcore.scrap;
+        price = servPrice(D.SHOP.maxcore.scrap);
         o = { kind: 'maxcore' };
       }
       if (!o || (run.scrap || 0) < price) { flash('스크랩이 부족합니다'); SS.audio.play('block'); return; }
@@ -1559,6 +1650,7 @@
     if (st) st = null;
     if (run.mode === 'rush') { rushAdvance(); return; }
     if (boss && lastSector) {
+      save.shards = (save.shards || 0) + D.SHARDS.clear;
       save.clears++;
       save.ach.clear = true;
       save.bestSector = D.SECTORS.length;
@@ -1635,6 +1727,7 @@
 
   function showRushClear() {
     clearRunSave();
+    save.shards = (save.shards || 0) + D.SHARDS.rushClear;
     save.rushClears = (save.rushClears || 0) + 1;
     save.rushBest = D.RUSH.length;
     save.ach.rush4 = true;
@@ -1721,6 +1814,7 @@
       unlocked = save.ascUnlocked;
     }
     persist();
+    playEnding(function () {
     modal('<div class="big-res win"><div class="bt">도시 재가동</div><div class="bs">' + D.SECTORS.length + '개 섹터의 코어가 모두 살아났습니다.</div></div>' +
       '<div class="resline"><span>유물</span><b>' + run.relics.length + '종</b></div>' +
       '<div class="resline"><span>위험도</span><b>' + asc + '</b></div>' +
@@ -1734,6 +1828,7 @@
         copy: function () { copyRunReport(); },
         seed: function () { closeModal(); newRun(run.squad.slice(), run.ascension || 0, { seed: run.seed }); }
       });
+    });
   }
 
 
@@ -1865,6 +1960,9 @@
       row('누적 격파', (save.lifeKills || 0) + '기') +
       row('누적 충돌', (save.lifeCollisions || 0) + '회') +
       row('누적 지형 처치', (save.lifeHazards || 0) + '기') +
+      row('보스 러시 최고', (save.rushBest || 0) + ' / ' + D.RUSH.length + ' · 완주 ' + (save.rushClears || 0) + '회') +
+      row('최고 스크랩', (save.scrapBest || 0)) +
+      row('코어 파편', (save.shards || 0)) +
       row('도전 최고', (save.dailyBest || 0) + '턴') +
       row('무한 방어 최고', (save.endlessBest || 0) + '턴') +
       row('적·보스 도감', seenFoes + ' / ' + foeKeys.length) +

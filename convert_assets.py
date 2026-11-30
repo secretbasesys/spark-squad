@@ -106,7 +106,7 @@ SPRITES = ["u_ram", "u_hook", "u_swap", "u_nova",
            "u_volt", "u_blaze", "e_sniper", "e_smog", "e_shard", "e_warden", "e_swarmer", "e_turret", "e_leech", "e_stalker"]
 BOSSES = ["b_thorn", "b_forge", "b_frost", "b_eater", "b_abyss"]
 TILES = ["t_grass", "t_lava", "t_ice", "t_metal", "t_water", "t_wall", "t_chasm", "t_crack"]
-SCENES = ["bg_title", "bg_field", "bg_volcano", "bg_glacier", "bg_orbit", "bg_abyss"]
+SCENES = ["bg_title", "bg_field", "bg_volcano", "bg_glacier", "bg_orbit", "bg_abyss", "bg_ending"]
 
 names = sys.argv[1:] or (SPRITES + BOSSES + TILES + SCENES)
 for n in names:

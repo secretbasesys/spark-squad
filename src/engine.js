@@ -213,6 +213,7 @@
       if (setMob) u.move += 1;
       if (run.squad.indexOf('pin') >= 0) { u.maxHp += 1; u.hp += 1; }
       if (run.hpBonus) { u.maxHp += run.hpBonus; u.hp += run.hpBonus; }
+      if (run.metaHull) { u.maxHp += run.metaHull; u.hp += run.metaHull; }
       var pl = (run.prof && run.prof[u.type]) || 0;
       u.prof = pl;
       if (pl >= 3) { u.maxHp += 2; u.hp += 2; }

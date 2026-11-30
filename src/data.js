@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.15.0';
+  D.VERSION = '3.0.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -513,6 +513,17 @@ window.SS = window.SS || {};
   };
   D.SCRAP = { win: 8, elite: 16, boss: 20, obj: 4, magnet: 5 };
 
+  /* ---------------- 메타 진행 (코어 파편) ---------------- */
+  D.META = [
+    { id: 'core', name: '예비 동력', desc: '작전 시작 방어막 +1', max: 3, cost: [8, 16, 28], icon: '◈' },
+    { id: 'scrap', name: '재활용 라인', desc: '작전 시작 스크랩 +12', max: 3, cost: [6, 12, 22], icon: '⛭' },
+    { id: 'hull', name: '보강 프레임', desc: '모든 파일럿 최대 체력 +1', max: 3, cost: [10, 20, 34], icon: '▣' },
+    { id: 'trade', name: '거래망', desc: '상점 가격 -8%', max: 2, cost: [12, 24], icon: '₩' },
+    { id: 'relic', name: '선물 보급', desc: '작전 시작 시 유물 1개', max: 1, cost: [30], icon: '✦' },
+    { id: 'rush', name: '러시 훈련', desc: '보스 러시 시작 방어막 +2', max: 2, cost: [14, 26], icon: '☠' }
+  ];
+  D.SHARDS = { win: 1, elite: 2, boss: 3, clear: 15, rushClear: 10, rushRound: 1 };
+
   /* ---------------- 보스 러시 ---------------- */
   D.RUSH = ['s1c', 's2c', 's3c', 's4c'];
 
@@ -1012,7 +1023,9 @@ window.SS = window.SS || {};
     { id: 'scrap120', name: '고물 재벌', desc: '작전 중 스크랩 120을 모았습니다.' },
     { id: 'abyss', name: '수문 개방', desc: '심연 수문장을 넘어 마지막 전력 노드를 열었습니다.' },
     { id: 'event3', name: '선택의 연속', desc: '사건 노드를 3번 해결했습니다.' },
-    { id: 'prof3', name: '베테랑', desc: '파일럿 한 명을 숙련 3단계까지 키웠습니다.' }
+    { id: 'prof3', name: '베테랑', desc: '파일럿 한 명을 숙련 3단계까지 키웠습니다.' },
+    { id: 'meta1', name: '첫 강화', desc: '코어 파편으로 영구 강화를 처음 구매했습니다.' },
+    { id: 'shards30', name: '파편 수집가', desc: '코어 파편을 30개 모았습니다.' }
   ];
 
   /* ---------------- 오늘의 도전 변형 ---------------- */

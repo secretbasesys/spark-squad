@@ -151,6 +151,9 @@ JOBS = [
   "glowing ember orange visor slit, heat-proof dark charcoal and rusty red plating with brass pipes, one arm a wide flame nozzle, "
   "short sturdy legs, standing three-quarter view facing right, cute but sturdy proportions, " + PIX + CHROMA),
  # ---------------- v2.15 추가: 심연 발전로 ----------------
+ ("bg_ending",
+  "wide pixel art scene, 16-bit: dawn breaking over a revived retro-futuristic city, power lines and pylons lit with warm "
+  "amber light, distant core tower glowing, birds, soft gradient sky from deep navy to gold, hopeful mood, " + PIX + ", no text"),
  ("bg_abyss",
   "wide pixel art battle background, 16-bit: flooded underground generator hall, dark teal water channels, "
   "rusted pipes and broken turbine housings, glowing cyan conduits along the walls, distant stone archways, "

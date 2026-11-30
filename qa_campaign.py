@@ -21,6 +21,9 @@ with sync_playwright() as p:
         if pg.locator('.runcard').count() or pg.evaluate("()=>document.querySelectorAll('.big-res').length>0"):
             log.append(('end', pg.evaluate("()=>document.querySelector('.big-res .bt').innerText")))
             break
+        if pg.locator('.ending').count():
+            if not pg.locator('.ed-next.ready').count(): pg.wait_for_timeout(1200); continue
+            pg.eval_on_selector('.ed-next', 'e=>e.click()'); pg.wait_for_timeout(1000); continue
         # modal open? handle
         if pg.locator('#mbox .rcard').count():
             pg.locator('#mbox .rcard').first.click(); pg.wait_for_timeout(900)
@@ -55,7 +58,7 @@ with sync_playwright() as p:
                 picked = nid; break
         if not picked:
             log.append(('stuck', st)); break
-        pg.click(f'.node[data-node="{picked}"]'); pg.wait_for_timeout(500)
+        pg.eval_on_selector(f'.node[data-node="{picked}"]', 'e=>e.click()'); pg.wait_for_timeout(500)
         log.append((st, picked))
         # briefing or shop
         if pg.locator('#mbox [data-x="go"]').count() and picked != 'shop' and picked != 'rest':
