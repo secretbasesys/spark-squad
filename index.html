@@ -1020,7 +1020,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '1.14.0';
+  D.VERSION = '2.0.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1626,7 +1626,15 @@ window.SS = window.SS || {};
     { id: 'upgrade8', name: '풀 튜닝', desc: '스킬 강화를 8회 누적했습니다.' },
     { id: 'relic8', name: '유물 수집가', desc: '유물 8종을 보유한 채 전투를 마쳤습니다.' },
     { id: 'clear2', name: '두 번째 재가동', desc: '작전을 두 번 완주했습니다.' },
-    { id: 'endless15', name: '끝없는 방어', desc: '무한 방어에서 15턴을 버텼습니다.' }
+    { id: 'endless15', name: '끝없는 방어', desc: '무한 방어에서 15턴을 버텼습니다.' },
+    { id: 'asc1', name: '위험한 하루', desc: '위험도 1 이상으로 작전을 완주했습니다.' },
+    { id: 'asc3', name: '강철 의지', desc: '위험도 3 이상으로 작전을 완주했습니다.' },
+    { id: 'asc5', name: '재가동의 신', desc: '위험도 5로 작전을 완주했습니다.' },
+    { id: 'chain3', name: '연쇄 뇌격', desc: '연쇄 번개로 적 3기를 한 번에 감전시켰습니다.' },
+    { id: 'setone', name: '세트 완성', desc: '유물 세트 1종을 활성화했습니다.' },
+    { id: 'voltwin', name: '전격 지휘', desc: '볼트를 편성해 전투를 클리어했습니다.' },
+    { id: 'codex14', name: '적 도감 완성', desc: '14종 이상의 적을 조우했습니다.' },
+    { id: 'endless25', name: '무한 방어 25턴', desc: '무한 방어에서 25턴을 버텼습니다.' }
   ];
 
   /* ---------------- 위험도(상승) ---------------- */
@@ -2362,6 +2370,7 @@ window.SS = window.SS || {};
           pushChain(st, t, dirTo(from, t), sk.push + pushBonus);
         }
       });
+      st.stats.chainMax = Math.max(st.stats.chainMax || 0, seq.length);
     } else if (sk.kind === 'swap') {
       emit(st, { type: 'warp', x: u.x, y: u.y, x2: action.x, y2: action.y, skill: sid });
       var ox = u.x, oy = u.y;
@@ -4614,6 +4623,15 @@ window.SS = window.SS || {};
     if (st.stats.hazardKills && run.stats.hazardKills >= 10) save.ach.hazard10 = true;
     if (st.flagBoom3) save.ach.boom3 = true;
     if ((run.upgradeCount || 0) >= 8) save.ach.upgrade8 = true;
+    if ((st.stats.chainMax || 0) >= 3) save.ach.chain3 = true;
+    if (st.units.some(function (u) { return u.side === 'ally' && u.type === 'volt'; })) save.ach.voltwin = true;
+    if (Object.keys(D.RELIC_SETS).some(function (k) { return E.hasSet(st, k); })) save.ach.setone = true;
+    var ascRun = run.ascension || 0;
+    if (ascRun >= 1) save.ach.asc1 = true;
+    if (ascRun >= 3) save.ach.asc3 = true;
+    if (ascRun >= 5) save.ach.asc5 = true;
+    var foeSeen = Object.keys(save.seenEnemies).filter(function (k) { return k.indexOf('prop_') !== 0 && k !== 'mite'; }).length;
+    if (foeSeen >= 14) save.ach.codex14 = true;
     if (save.clears >= 2) save.ach.clear2 = true;
     if (run.sector + 1 > save.bestSector) save.bestSector = run.sector + 1;
     persist();
@@ -4993,6 +5011,7 @@ window.SS = window.SS || {};
     if (isEndless) {
       if (survived > (save.endlessBest || 0)) save.endlessBest = survived;
       if (survived >= 15) save.ach.endless15 = true;
+      if (survived >= 25) save.ach.endless25 = true;
     } else {
       if (survived > (save.dailyBest || 0)) save.dailyBest = survived;
       save.dailyDate = new Date().toISOString().slice(0, 10);
