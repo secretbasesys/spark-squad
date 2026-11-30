@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.9.1';
+  D.VERSION = '2.10.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -631,7 +631,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
       enemies: [['turret', 4, 0], ['sniper', 0, 1], ['swarmer', 5, 3], ['shield', 3, 1], ['stalker', 1, 2]],
-      objective: { kind: 'hazard_kills', need: 1, text: '진공으로 적 1기 밀어내기' }
+      objective: { kind: 'hazard_kills', need: 1, text: '진공으로 적 1기 밀어내기' },
+      alts: [{
+        map: [
+          '==#==#=',
+          '=..=..=',
+          '==__===',
+          '=..=.==',
+          '#==#==#',
+          '==C==='
+        ],
+        enemies: [['turret', 4, 0], ['sniper', 0, 1], ['swarmer', 5, 3], ['shield', 3, 1], ['stalker', 1, 2]]
+      }]
     },
     {
       id: 's4b', sector: 3, idx: 1, name: '반응로', turns: 5,
@@ -649,7 +660,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
       enemies: [['spawner', 1, 0], ['spawner', 4, 0], ['welder', 5, 2], ['leech', 0, 3], ['shield', 3, 3], ['buster', 4, 2]],
-      objective: { kind: 'block_spawn', need: 2, text: '소환 2회 저지하기' }
+      objective: { kind: 'block_spawn', need: 2, text: '소환 2회 저지하기' },
+      alts: [{
+        map: [
+          '==*==*',
+          '=__===',
+          '==.===',
+          '=*==.=',
+          '#==#==#',
+          '==C==='
+        ],
+        enemies: [['spawner', 1, 0], ['spawner', 4, 0], ['welder', 5, 2], ['leech', 0, 3], ['shield', 3, 3], ['buster', 3, 2]]
+      }]
     },
     {
       id: 's4c', sector: 3, idx: 2, name: '코어 이터', turns: 7, boss: true,
@@ -667,7 +689,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
       enemies: [['coreEater', 3, 1], ['turret', 0, 2], ['reaver', 5, 1], ['sniper', 1, 1], ['shield', 4, 3], ['drone', 5, 3], ['beam', 1, 3]],
-      objective: { kind: 'low_core_damage', need: 4, text: '코어 피해 4 이하로 클리어' }
+      objective: { kind: 'low_core_damage', need: 4, text: '코어 피해 4 이하로 클리어' },
+      alts: [{
+        map: [
+          '==_==_',
+          '==.===',
+          '=_===_',
+          '===.==',
+          '#==#==#',
+          '==C==='
+        ],
+        enemies: [['coreEater', 3, 1], ['turret', 0, 2], ['reaver', 5, 1], ['sniper', 1, 1], ['shield', 4, 3], ['drone', 5, 3], ['beam', 1, 3]]
+      }]
     }
   ];
 
