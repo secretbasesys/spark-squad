@@ -1063,3 +1063,8 @@ img { -webkit-user-drag: none; }
   animation: steamPulse 1.8s infinite alternate;
 }
 @keyframes steamPulse { from { opacity: .45; } to { opacity: .85; } }
+
+/* 유물 상세 · 지형 도감 (v3.4) */
+.rtag.rbtn { font: inherit; font-size: .6rem; font-weight: 800; padding: .16rem .35rem; border: 1px solid var(--line2); background: #101d33; color: var(--cyan); border-radius: 2px; cursor: pointer; }
+.rtag.rbtn:active { transform: translateY(1px); }
+.tswatch { width: 3rem; height: 3rem; flex: 0 0 auto; background-size: cover; background-position: center; image-rendering: pixelated; border: 1px solid var(--line); }

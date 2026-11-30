@@ -359,7 +359,7 @@
     var sum = $('mapSummary');
     if (sum) sum.textContent = '유물 ' + run.relics.length + ' · 강화 ' + Object.keys(run.upgrades).length + ' · 격파 ' + (run.stats.kills || 0) + (run.ascension ? ' · 위험도 ' + run.ascension : '');
 
-    var rl = run.relics.map(function (id) { return '<span class="rtag">' + D.RELICS[id].name + '</span>'; }).join('');
+    var rl = run.relics.map(function (id) { return '<button class="rtag rbtn" data-relic="' + id + '">' + D.RELICS[id].name + '</button>'; }).join('');
     if (!rl) rl = '<span class="rtag empty">유물 없음</span>';
     $('mapLoadout').innerHTML =
       '<div class="h">분대 · 유물</div>' +
@@ -379,6 +379,9 @@
         '</ul>';
     }
 
+    $('mapLoadout').querySelectorAll('.rbtn').forEach(function (el) {
+      el.addEventListener('click', function () { SS.audio.play('click'); showRelic(el.dataset.relic); });
+    });
     wrap.querySelectorAll('.node[data-node]').forEach(function (el) {
       el.addEventListener('click', function () {
         var o = D.nodeById(run.sector, el.dataset.node);
@@ -1236,6 +1239,7 @@
       if (afterL > beforeL) {
         levups.push(D.PILOTS[pid].name + ' Lv.' + afterL);
         if (afterL >= 3) save.ach.prof3 = true;
+        if (run.squad.every(function (p) { return profLevel(p) >= 2; })) save.ach.allprof = true;
       }
     });
     persist();
@@ -1385,6 +1389,21 @@
     scheduleRunSave();
   }
 
+  function showRelic(id) {
+    var r = D.RELICS[id];
+    if (!r) return;
+    var sets = Object.keys(D.RELIC_SETS).filter(function (k) { return D.RELIC_SETS[k].ids.indexOf(id) >= 0; }).map(function (k) {
+      var sd = D.RELIC_SETS[k];
+      var n = run ? run.relics.filter(function (x) { return sd.ids.indexOf(x) >= 0; }).length : 0;
+      return '<div class="resline"><span>' + sd.name + '</span><b>' + n + ' / ' + sd.need + '</b></div>';
+    }).join('');
+    modal('<div class="mhead"><div><div class="mtitle"><small>RELIC · ' + (r.tier === 3 ? '전설' : r.tier === 2 ? '고급' : '일반') + '</small>' + r.name + '</div></div>' +
+      '<button class="iconBtn" data-x="close">✕</button></div>' +
+      '<div class="mbody"><div class="objrow"><span class="dot"></span>' + r.desc + '</div>' + sets +
+      '<div class="tipbox">상점 가격 ' + (D.RELIC_TIER_PRICE[r.tier || 1]) + ' 스크랩 기준입니다.</div></div>' +
+      '<div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>');
+  }
+
   /* ---------------- 코어 강화 (메타 진행) ---------------- */
   function showMeta() {
     var sh = save.shards || 0;
@@ -1510,6 +1529,7 @@
         pickNode(node);
         run.events = (run.events || 0) + 1;
         if (run.events >= 3) save.ach.event3 = true;
+        if (run.events >= 5) save.ach.event5 = true;
         SS.audio.play('coin');
         var eff = c.gain, okText = null;
         if (c.risk) {
@@ -1955,6 +1975,25 @@
         return '<div class="cdx' + (seen ? '' : ' locked') + '">' + iconRelic() +
           '<div><div class="cn">' + (seen ? r.name : '???') + '</div><div class="cd">' + (seen ? r.desc : '보급에서 획득할 수 있습니다.') + '</div></div></div>';
       }).join('') + '</div>';
+    } else if (tab === 'tile') {
+      var tileNotes = {
+        '.': '기본 지형. 밀려난 유닛이 부딪히면 1 피해.',
+        '=': '단단한 바닥. 밀치기 충돌 피해가 없는 대신 통로가 넓습니다.',
+        'i': '밀려난 유닛이 1칸 더 미끄러집니다.',
+        '#': '통과 불가. 밀려나면 충돌 피해. 충격 분쇄기로 부술 수 있습니다.',
+        '~': '밀려나면 즉시 침몰. 비행 유닛은 무시합니다.',
+        '^': '밀려나면 4 피해. 보스는 3 피해만 입습니다.',
+        '_': '밀려나면 즉시 침몰. 비행 유닛은 무시합니다.',
+        '*': '3턴마다 스크랩 미트를 소환. 유닛을 올려두면 저지됩니다.',
+        'c': '전도성 판 — 연쇄 번개가 1기 더 이어지고 전격 피해가 커집니다.',
+        's': '증기 구덩이 — 밀려나면 2 피해를 받고 그 자리에 멈춥니다.'
+      };
+      body = '<div class="cdx-grid">' + Object.keys(D.TILES).map(function (k) {
+        var t = D.TILES[k];
+        return '<div class="cdx"><div class="tswatch" style="background-image:url(' + SS.asset(t.tex) + ')"></div>' +
+          '<div><div class="cn">' + t.name + ' <small style="color:var(--muted)">' + (t.pass ? '통과' : '차단') + (t.hazard ? ' · 위험' : '') + '</small></div>' +
+          '<div class="cd">' + (tileNotes[k] || '') + '</div></div></div>';
+      }).join('') + '</div>';
     } else if (tab === 'set') {
       body = '<div class="cdx-grid">' + Object.keys(D.RELIC_SETS).map(function (k) {
         var s = D.RELIC_SETS[k];
@@ -1973,7 +2012,7 @@
     }
     var box = modal('<div class="mhead"><div><div class="mtitle"><small>ARCHIVE</small>도감</div></div><button class="iconBtn" data-x="close">✕</button></div>' +
       '<div class="tabs">' +
-      ['enemy:적', 'pilot:파일럿', 'relic:유물', 'set:세트', 'ach:업적'].map(function (x) {
+      ['enemy:적', 'pilot:파일럿', 'relic:유물', 'set:세트', 'tile:지형', 'ach:업적'].map(function (x) {
         var p = x.split(':');
         return '<button class="tab' + (tab === p[0] ? ' on' : '') + '" data-tab="' + p[0] + '">' + p[1] + '</button>';
       }).join('') + '</div><div class="mbody">' + body + '</div>', null, '.mbox.wide');

@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.3.0';
+  D.VERSION = '3.4.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1044,7 +1044,9 @@ window.SS = window.SS || {};
     { id: 'event3', name: '선택의 연속', desc: '사건 노드를 3번 해결했습니다.' },
     { id: 'prof3', name: '베테랑', desc: '파일럿 한 명을 숙련 3단계까지 키웠습니다.' },
     { id: 'meta1', name: '첫 강화', desc: '코어 파편으로 영구 강화를 처음 구매했습니다.' },
-    { id: 'shards30', name: '파편 수집가', desc: '코어 파편을 30개 모았습니다.' }
+    { id: 'shards30', name: '파편 수집가', desc: '코어 파편을 30개 모았습니다.' },
+    { id: 'allprof', name: '노련한 분대', desc: '분대 전원을 숙련 2단계까지 키웠습니다.' },
+    { id: 'event5', name: '사건 해결사', desc: '한 작전에서 사건 노드를 5번 해결했습니다.' }
   ];
 
   /* ---------------- 오늘의 도전 변형 ---------------- */
