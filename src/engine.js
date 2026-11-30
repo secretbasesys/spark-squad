@@ -212,9 +212,13 @@
       if (setRepair) { u.maxHp += 2; u.hp += 2; }
       if (setMob) u.move += 1;
       if (run.squad.indexOf('pin') >= 0) { u.maxHp += 1; u.hp += 1; }
+      if (run.hpBonus) { u.maxHp += run.hpBonus; u.hp += run.hpBonus; }
+      var pl = (run.prof && run.prof[u.type]) || 0;
+      u.prof = pl;
+      if (pl >= 3) { u.maxHp += 2; u.hp += 2; }
       D.PILOTS[u.type].skills.forEach(function (sid) {
         var sk = skillOf(u, sid);
-        u.charges[sid] = sk.charges + (hasRelic(st, 'coil') ? 1 : 0) + (setPower ? 1 : 0);
+        u.charges[sid] = sk.charges + (hasRelic(st, 'coil') ? 1 : 0) + (setPower ? 1 : 0) + (pl >= 2 ? 1 : 0);
       });
     });
     for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) {
@@ -267,7 +271,9 @@
       freeA.sort(function () { return rndA() - 0.5; });
       if (freeA.length) {
         var poolA = st.sector === 0 ? ['needler', 'charger', 'swarmer']
-          : st.sector === 1 ? ['welder', 'sniper', 'slammer'] : ['reaver', 'leech', 'drone'];
+          : st.sector === 1 ? ['welder', 'sniper', 'slammer']
+            : st.sector === 2 ? ['reaver', 'leech', 'drone']
+              : st.sector === 3 ? ['sniper', 'turret', 'reaver'] : ['shard', 'smog', 'warden'];
         var typA = poolA[Math.floor(rndA() * poolA.length) % poolA.length];
         var extra = spawnEnemy(st, typA, freeA[0].x, freeA[0].y);
         chooseTelegraph(st, extra);
@@ -287,7 +293,8 @@
       freeE.sort(function () { return rndE() - 0.5; });
       var poolE = st.sector === 0 ? ['needler', 'charger', 'swarmer']
         : st.sector === 1 ? ['welder', 'sniper', 'buster']
-          : st.sector === 2 ? ['reaver', 'leech', 'stalker'] : ['turret', 'sniper', 'reaver'];
+          : st.sector === 2 ? ['reaver', 'leech', 'stalker']
+            : st.sector === 3 ? ['turret', 'sniper', 'reaver'] : ['shard', 'smog', 'warden'];
       var typE = poolE[Math.floor(rndE() * poolE.length) % poolE.length];
       if (freeE.length) {
         var exU = spawnEnemy(st, typE, freeE[0].x, freeE[0].y);
@@ -431,6 +438,7 @@
   function atkDmg(st, u, base) {
     var d = base;
     if (u && u.side === 'ally' && hasRelic(st, 'overdrive') && u.hp <= 3) d += 1;
+    if (u && u.side === 'ally' && (u.prof || 0) >= 3) d += 1;
     return d;
   }
 
@@ -1178,6 +1186,11 @@
           var spot3 = randomEmpty(st, e, 3);
           if (spot3) st.spawns.push({ x: spot3.x, y: spot3.y, timer: 3, kind: 'mite', from: e.uid });
         }
+      } else if (e.type === 'abyss') {
+        for (var ai2 = 0; ai2 <= extra; ai2++) {
+          var spotA = randomEmpty(st, e, 2 + ai2);
+          if (spotA) st.warns.push({ x: spotA.x, y: spotA.y, kind: 'water', timer: 1 });
+        }
       } else if (e.type === 'coreEater') {
         if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + 1);
         if (st.spawns.length < (e.enraged ? 4 : 2)) {
@@ -1193,7 +1206,7 @@
       if (w.timer > 0) { keepW.push(w); return; }
       var occ = unitAt(st, w.x, w.y);
       if (occ || isCoreAt(st, w.x, w.y)) { w.timer = 1; keepW.push(w); return; }
-      setTile(st, w.x, w.y, w.kind === 'lava' ? '^' : 'i');
+      setTile(st, w.x, w.y, w.kind === 'lava' ? '^' : w.kind === 'water' ? '~' : 'i');
       emit(st, { type: 'terrain', x: w.x, y: w.y, kind: w.kind });
     });
     st.warns = keepW;

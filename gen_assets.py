@@ -150,6 +150,23 @@ JOBS = [
   "friendly mech unit sprite, compact fire-themed tactical robot with a heavy furnace backpack venting orange flame, "
   "glowing ember orange visor slit, heat-proof dark charcoal and rusty red plating with brass pipes, one arm a wide flame nozzle, "
   "short sturdy legs, standing three-quarter view facing right, cute but sturdy proportions, " + PIX + CHROMA),
+ # ---------------- v2.15 추가: 심연 발전로 ----------------
+ ("bg_abyss",
+  "wide pixel art battle background, 16-bit: flooded underground generator hall, dark teal water channels, "
+  "rusted pipes and broken turbine housings, glowing cyan conduits along the walls, distant stone archways, "
+  "wet reflective floor, empty middle area, " + PIX + ", no text, no characters"),
+ ("b_abyss",
+  "boss sprite, colossal drowned gate warden machine, hulking rusted iron frame with a flooded glass core heart "
+  "glowing cyan, two massive sluice-gate arms, chains and barnacles, deep teal palette, front view, imposing, " + PIX + CHROMA),
+ ("e_smog",
+  "hostile scrap machine sprite, bloated smokestack creature venting thick grey-green smoke from three rusty pipes, "
+  "boiler body with rivets, one dim orange eye, facing right, menacing, " + PIX + CHROMA),
+ ("e_shard",
+  "hostile scrap machine sprite, small fast shard bug with glass blade legs and a cracked mirror shell, "
+  "electric blue glints, low crouched sprint pose, facing right, " + PIX + CHROMA),
+ ("e_warden",
+  "hostile scrap machine sprite, heavy iron sluice-guard robot with a thick water-rusted shield plate and a hooked "
+  "pipe mace, glowing teal eye slit, dripping water, facing right, menacing, " + PIX + CHROMA),
  ("bg_orbit",
   "wide pixel art battle background, 16-bit: ruined orbital space station interior, giant cracked circular viewport showing a blue planet and stars, "
   "floating debris, steel catwalks and red warning lights, dark teal palette, empty middle area, " + PIX + ", no text, no characters"),

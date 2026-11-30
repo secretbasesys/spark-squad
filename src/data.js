@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.13.0';
+  D.VERSION = '2.15.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -297,6 +297,24 @@ window.SS = window.SS || {};
       tip: '부채꼴을 옆으로 흘리고, 얼음판 위로 밀어 미끄러뜨리세요.',
       bio: '빙하 폐허의 마지막 방어기. 숨결이 닿는 곳은 얼어붙는다.'
     },
+    smog: {
+      id: 'smog', name: '매연수', art: 'e_smog', hp: 4, move: 1, dmg: 1, shape: 'cone', len: 2,
+      ai: 'advance', range: '부채꼴', threat: '전방 부채꼴 2칸 매연', 
+      tip: '부채꼴이라 파일럿이 뭉치면 한 번에 맞습니다. 옆으로 흩어지세요.',
+      bio: '녹슨 보일러에 매연을 채운 기계. 뿜는 연기는 지형을 가리지 않고 태운다.'
+    },
+    shard: {
+      id: 'shard', name: '파편충', art: 'e_shard', hp: 2, move: 3, dmg: 1, shape: 'line', len: 1,
+      ai: 'hunt', range: '돌진', threat: '3칸 이동 후 근접', 
+      tip: '빠르게 파일럿을 사냥합니다. 예고선을 등지고 밀어내세요.',
+      bio: '깨진 거울 조각을 다리 삼아 달리는 폐품 곤충. 코어보다 가까운 기체를 노린다.'
+    },
+    warden: {
+      id: 'warden', name: '수문장', art: 'e_warden', hp: 7, move: 1, dmg: 2, armor: 1, shape: 'burst', len: 1, push: 1,
+      ai: 'advance', range: '근접 방패', threat: '사방 1칸 방패 강타 · 밀치기', 
+      tip: '사방으로 때립니다. 인접을 피하고 물길 쪽으로 밀어내세요.',
+      bio: '지하 수문을 지키던 철갑 경비기. 물에 잠겨도 멈추지 않는다.'
+    },
     coreEater: {
       id: 'coreEater', name: '코어 이터', art: 'b_eater', boss: true, hp: 30, move: 1, dmg: 2, armor: 1,
       shape: 'cross', len: 2, ai: 'advance', range: '흡수', threat: '십자 2칸 흡수 + 코어 흡혈',
@@ -304,6 +322,14 @@ window.SS = window.SS || {};
       enrageText: '껍질이 갈라져 사방 3칸으로 뻗고, 코어를 물 때마다 체력을 회복합니다.',
       tip: '코어를 때리면 체력을 회복합니다. 예고선을 코어에서 떼어내고 측면을 노리세요.',
       bio: '도시의 전력을 삼키려는 최종 방어기. 매 턴 전력을 빨아들이며 스스로를 수리한다.'
+    },
+    abyss: {
+      id: 'abyss', name: '심연 수문장', art: 'b_abyss', boss: true, hp: 30, move: 1, dmg: 2, armor: 1,
+      shape: 'cross', len: 2, push: 1, ai: 'advance', range: '수문', threat: '십자 2칸 수문 강타 + 물길 개방',
+      enrage: { shape: 'cross', len: 3, dmg: 3, push: 1 },
+      enrageText: '수문이 모두 열려 사방 3칸을 덮치고, 매 턴 물길이 2곳 열립니다.',
+      tip: '수문장이 여는 물길은 밀려나면 즉시 침몰입니다. 벽을 등지고, 예고선을 물길 밖으로 돌리세요.',
+      bio: '도시 지하의 마지막 수문을 지키는 거인. 물을 무기로 쓰며, 잠긴 코어의 전력으로 움직인다.'
     }
   };
 
@@ -380,6 +406,53 @@ window.SS = window.SS || {};
     }
   };
 
+  /* ---------------- 사건 노드 ---------------- */
+  D.EVENTS = [
+    {
+      id: 'ev0', name: '뒤집힌 수송차', tone: 'amber',
+      text: '송전탑 아래 수송차가 뒤집혀 있습니다. 짐칸에 스크랩 상자가 반쯤 열린 채 굴러다닙니다. 주변에 기계의 눈이 없지는 않지만, 지금이 아니면 다시는 못 볼지도 모릅니다.',
+      choices: [
+        { label: '상자를 뒤진다', desc: '스크랩 +20 · 35% 확률로 방어막 -2', gain: { scrap: 20 }, risk: { chance: 0.35, fail: { power: -2 }, failText: '상자 아래 압력판이 터졌습니다. 코어가 충격을 받았습니다.' } },
+        { label: '그냥 지나간다', desc: '방어막 +3 · 스크랩 +6', gain: { power: 3, scrap: 6 } }
+      ]
+    },
+    {
+      id: 'ev1', name: '식지 않은 용광로', tone: 'red',
+      text: '식지 않은 용광로가 길을 막고 있습니다. 불길 너머에 유물 하나가 열기에 반짝이고, 옆 통로로는 스크랩이 흘러내립니다.',
+      choices: [
+        { label: '불길을 뚫고 간다', desc: '유물 1개 · 방어막 -2', gain: { relic: true, power: -2 } },
+        { label: '통로의 스크랩을 줍는다', desc: '스크랩 +16', gain: { scrap: 16 } }
+      ]
+    },
+    {
+      id: 'ev2', name: '정체불명 신호', tone: 'cyan',
+      text: '폐주파 대역에서 반복되는 신호가 잡힙니다. 응답하면 무언가가 좌표를 보내옵니다. 함정일 수도, 보급일 수도 있습니다.',
+      choices: [
+        { label: '응답한다', desc: '55% 유물 + 스킬 강화 · 45% 방어막 -3', risk: { chance: 0.55, ok: { relic: true, upgrade: 1 }, fail: { power: -3 }, okText: '좌표에서 보급 드론이 내려앉았습니다.', failText: '좌표는 유인용이었습니다. 매복한 포탑이 코어를 노렸습니다.' } },
+        { label: '무시한다', desc: '스크랩 +12 · 방어막 +1', gain: { scrap: 12, power: 1 } }
+      ]
+    },
+    {
+      id: 'ev3', name: '버려진 정비소', tone: 'green',
+      text: '전원이 꺼진 정비소가 있습니다. 기체를 분해하면 부품이 나오고, 공구함에는 아직 쓸 만한 게 남아 있습니다. 다만 동력 코어를 뜯으면 방어막이 약해집니다.',
+      choices: [
+        { label: '기체를 분해한다', desc: '스크랩 +22 · 최대 방어막 -1', gain: { scrap: 22, maxPower: -1 } },
+        { label: '공구함을 챙긴다', desc: '스킬 강화 2회', gain: { upgrade: 2 } }
+      ]
+    },
+    {
+      id: 'ev4', name: '살아남은 정비사', tone: 'violet',
+      text: '잔해 아래에서 구조 신호가 잡힙니다. 살아남은 정비사가 코어 재가동 신호를 들었다며 도움을 청합니다. 분대에 합류시키면 정비 노하우를 나눠 줄 것입니다.',
+      choices: [
+        { label: '구조한다', desc: '모든 파일럿 최대 체력 +1 · 방어막 -2', gain: { maxHp: 1, power: -2 } },
+        { label: '보급품만 받는다', desc: '스크랩 +18 · 방어막 +2', gain: { scrap: 18, power: 2 } }
+      ]
+    }
+  ];
+
+  /* ---------------- 파일럿 숙련 ---------------- */
+  D.PROF = { lv2: 6, lv3: 14, xpWin: 2, xpKill: 1 };
+
   /* ---------------- 작전 지도 노드 ----------------
      섹터마다 3단계. 각 단계에서 경로를 고릅니다.
   ------------------------------------------------------------ */
@@ -388,6 +461,7 @@ window.SS = window.SS || {};
     elite: { id: 'elite', label: '정예전', tag: 'ELITE', mark: '✦' },
     shop: { id: 'shop', label: '상점', tag: 'SHOP', mark: '₩' },
     rest: { id: 'rest', label: '정비소', tag: 'REST', mark: '✚' },
+    event: { id: 'event', label: '사건', tag: 'EVENT', mark: '?' },
     boss: { id: 'boss', label: '보스', tag: 'BOSS', mark: '☠' }
   };
 
@@ -395,6 +469,7 @@ window.SS = window.SS || {};
     var list = D.MISSIONS.filter(function (m) { return m.sector === si; });
     var a = list[0], b = list[1] || list[0];
     var boss = list.filter(function (m) { return m.boss; })[0] || list[list.length - 1];
+    var ev = D.EVENTS[si % D.EVENTS.length];
     return [
       {
         stage: 0, opts: [
@@ -406,12 +481,17 @@ window.SS = window.SS || {};
         stage: 1, opts: [
           { id: 'b', kind: 'battle', mission: b.id, name: b.name },
           { id: 'be', kind: 'elite', mission: b.id, name: b.name + ' · 정예' },
+          { id: 'ev', kind: 'event', event: ev.id, name: ev.name }
+        ]
+      },
+      {
+        stage: 2, opts: [
           { id: 'shop', kind: 'shop', name: '스크랩 상점' },
           { id: 'rest', kind: 'rest', name: '정비소' }
         ]
       },
       {
-        stage: 2, opts: [
+        stage: 3, opts: [
           { id: 'boss', kind: 'boss', mission: boss.id, name: boss.name }
         ]
       }
@@ -457,6 +537,11 @@ window.SS = window.SS || {};
       id: 3, name: '궤도 정거장', sub: 'SECTOR 4', bg: 'bg_orbit',
       desc: '대기권 위에 떠 있는 폐 정거장. 코어 이터가 도시의 전력을 빨아들이며 깨어난다.',
       tint: '#3f6f8f'
+    },
+    {
+      id: 4, name: '심연 발전로', sub: 'SECTOR 5', bg: 'bg_abyss',
+      desc: '궤도에서 떨어진 잔해가 가라앉은 지하 발전로. 물에 잠긴 수문 뒤에서 마지막 전력원이 숨을 쉰다.',
+      tint: '#2f6f6a'
     }
   ];
 
@@ -803,6 +888,91 @@ window.SS = window.SS || {};
         ],
         enemies: [['coreEater', 3, 1], ['turret', 0, 2], ['reaver', 5, 1], ['sniper', 1, 1], ['shield', 4, 3], ['drone', 5, 3], ['beam', 1, 3]]
       }]
+    },
+    {
+      id: 's5a', sector: 4, idx: 0, name: '지하 수문', turns: 4,
+      brief: '궤도 잔해가 뚫고 내려온 지하 발전로다. 물에 잠긴 수문이 열리고, 매연이 길을 막아선다.',
+      tip: '물은 밀려나면 즉시 침몰입니다. 매연수는 부채꼴로 쏘니 옆으로 퍼지세요.',
+      map: [
+        '......',
+        '.~~#..',
+        '..#...',
+        '......',
+        '.=..=.',
+        '..C...'
+      ],
+      core: [2, 5],
+      squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
+      enemies: [['smog', 5, 1], ['shard', 4, 2], ['leech', 0, 2], ['welder', 3, 3]],
+      objective: { kind: 'collisions', need: 1, text: '충돌 1회 일으키기' },
+      alts: [{
+        map: [
+          '......',
+          '.#~~..',
+          '...#..',
+          '......',
+          '.=..=.',
+          '..C...'
+        ],
+        enemies: [['smog', 4, 1], ['shard', 5, 2], ['leech', 1, 2], ['welder', 2, 3]]
+      }]
+    },
+    {
+      id: 's5b', sector: 4, idx: 1, name: '폐전선 미로', turns: 5,
+      brief: '물에 잠긴 전선이 발목을 노린다. 수문장이 부리는 경비기들이 미로를 지킨다.',
+      tip: '소환 균열(*) 위에 올라서면 소환이 막힙니다. 수문장은 사방을 때리니 인접을 피하세요.',
+      map: [
+        '.#..#.',
+        '.._...',
+        '.=..=.',
+        '...#..',
+        '..*...',
+        '..C...'
+      ],
+      core: [2, 5],
+      squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
+      enemies: [['shard', 5, 0], ['warden', 3, 1], ['stalker', 0, 2], ['smog', 4, 3], ['spawner', 1, 1], ['shard', 5, 3]],
+      objective: { kind: 'block_spawn', need: 1, text: '소환 1회 저지하기' },
+      alts: [{
+        map: [
+          '..#..#',
+          '.._...',
+          '.=..=.',
+          '.#....',
+          '...*..',
+          '..C...'
+        ],
+        enemies: [['shard', 5, 0], ['warden', 2, 1], ['stalker', 0, 2], ['smog', 3, 3], ['spawner', 4, 1], ['shard', 4, 4]]
+      }]
+    },
+    {
+      id: 's5c', sector: 4, idx: 2, name: '심연 수문장', turns: 7, boss: true,
+      brief: '물에 잠긴 수문 앞에 거인이 서 있다. 이 수문을 넘으면 도시 전력의 마지막 노드가 열린다.',
+      tip: '수문장은 매 턴 물길을 엽니다. 물길은 밀려나면 즉시 침몰하니 벽을 등지고 싸우세요.',
+      floor: '=',
+      map: [
+        '==..==',
+        '.~..#.',
+        '......',
+        '..#...',
+        '.~..~.',
+        '==C==='
+      ],
+      core: [2, 5],
+      squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
+      enemies: [['abyss', 3, 1], ['warden', 0, 2], ['smog', 5, 1], ['shard', 5, 3]],
+      objective: { kind: 'low_core_damage', need: 5, text: '코어 피해 5 이하로 클리어' },
+      alts: [{
+        map: [
+          '==..==',
+          '..#~..',
+          '......',
+          '...#..',
+          '.~..~.',
+          '==C==='
+        ],
+        enemies: [['abyss', 3, 1], ['warden', 5, 2], ['smog', 0, 1], ['shard', 0, 3]]
+      }]
     }
   ];
 
@@ -839,7 +1009,10 @@ window.SS = window.SS || {};
     { id: 'blaze1', name: '발화 지휘', desc: '블레이즈를 편성해 전투를 클리어했습니다.' },
     { id: 'firehunt', name: '소이 작전', desc: '한 전투에서 불길로 적 3기를 태웠습니다.' },
     { id: 'rush4', name: '보스 러시 정복', desc: '보스 러시 4연전을 모두 넘겼습니다.' },
-    { id: 'scrap120', name: '고물 재벌', desc: '작전 중 스크랩 120을 모았습니다.' }
+    { id: 'scrap120', name: '고물 재벌', desc: '작전 중 스크랩 120을 모았습니다.' },
+    { id: 'abyss', name: '수문 개방', desc: '심연 수문장을 넘어 마지막 전력 노드를 열었습니다.' },
+    { id: 'event3', name: '선택의 연속', desc: '사건 노드를 3번 해결했습니다.' },
+    { id: 'prof3', name: '베테랑', desc: '파일럿 한 명을 숙련 3단계까지 키웠습니다.' }
   ];
 
   /* ---------------- 오늘의 도전 변형 ---------------- */

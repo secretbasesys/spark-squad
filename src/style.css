@@ -996,3 +996,16 @@ img { -webkit-user-drag: none; }
 .t-actions { align-items: stretch; }
 .t-actions .btn { min-height: 2.9rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .btn.rushbtn b { font-size: .9rem; }
+
+/* 숙련도 · 사건 노드 (v2.14) */
+.lv { font-size: .5rem; font-weight: 900; color: #0c1424; background: var(--cyan); padding: 0 .22rem; margin-left: .18rem; vertical-align: middle; letter-spacing: 0; }
+.lvbig { font-style: normal; font-size: .52rem; font-weight: 900; color: var(--cyan); border: 1px solid #2b6b7a; padding: 0 .22rem; margin-left: .25rem; }
+.evopts { display: flex; flex-direction: column; gap: .4rem; margin-top: .5rem; }
+.node.k-event .nd { color: #c79bff; }
+.node.k-event.cur { border-color: #b07cff; background: linear-gradient(90deg, rgba(176,124,255,.22), rgba(176,124,255,.04)); color: #d8c2ff; }
+@media (max-width: 959px) { .stage-opts .node.k-event { grid-column: 1 / -1; } }
+
+/* 배너 문구 줄바꿈 (v2.15) */
+.turn-banner { width: min(92vw, 34rem); }
+.turn-banner b { word-break: keep-all; overflow-wrap: break-word; }
+.sec.done .stage:not(.picked):not(.boss-stage) { display: none; }

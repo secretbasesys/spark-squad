@@ -287,6 +287,7 @@
       gridPower: (mode === 'rush' ? 10 : 10) - (asc >= 2 ? 2 : 0), maxGridPower: 12 - (asc >= 2 ? 2 : 0),
       ascension: asc,
       scrap: 0,
+      prof: {}, hpBonus: 0,
       relics: [], upgrades: {},
       squad: (picked && picked.length ? picked.slice() : ['ram', 'hook', 'swap']),
       cleared: [], history: [], rushRound: 0,
@@ -323,8 +324,8 @@
             ? '<button class="node ' + state + ' k-' + o.kind + '" data-node="' + o.id + '">' + body + '</button>'
             : '<div class="node ' + state + ' k-' + o.kind + '">' + body + '</div>';
         }).join('');
-        var lbl = stage.stage === 0 ? '01' : stage.stage === 1 ? '02' : 'BOSS';
-        return '<div class="stage ' + stageState + (stage.stage === 2 ? ' boss-stage' : '') + '"><span class="stage-lbl">' + lbl + '</span>' +
+        var lbl = stage.stage === 3 ? 'BOSS' : ('0' + (stage.stage + 1));
+        return '<div class="stage ' + stageState + (stage.stage === 3 ? ' boss-stage' : '') + (chosen[stage.stage] ? ' picked' : '') + '"><span class="stage-lbl">' + lbl + '</span>' +
           '<div class="stage-opts n' + stage.opts.length + '">' + opts + '</div></div>';
       }).join('');
       return '<div class="sec panel ' + (cur ? 'cur' : '') + (past ? ' done' : '') + (si > run.sector ? ' future' : '') + '" style="--secbg:url(' + SS.asset(s.bg) + ')">' +
@@ -348,7 +349,8 @@
     $('mapLoadout').innerHTML =
       '<div class="h">분대 · 유물</div>' +
       '<div class="squad-row" style="margin-top:.35rem">' + run.squad.map(function (p) {
-        return '<span class="pchip"><img src="' + SS.asset(D.PILOTS[p].art) + '" alt=""><span>' + D.PILOTS[p].name + '</span></span>';
+        var lv = profLevel(p);
+        return '<span class="pchip"><img src="' + SS.asset(D.PILOTS[p].art) + '" alt=""><span>' + D.PILOTS[p].name + (lv > 1 ? ' <b class="lv">L' + lv + '</b>' : '') + '</span></span>';
       }).join('') + '</div>' +
       '<div class="relic-row" style="margin-top:.4rem">' + rl + '</div>' +
       '<div class="relic-row" style="margin-top:.4rem">' + setChips(run.relics) + '</div>';
@@ -389,6 +391,7 @@
   function openNode(node) {
     if (node.kind === 'shop') { showShop(); return; }
     if (node.kind === 'rest') { showRest(); return; }
+    if (node.kind === 'event') { showEvent(node); return; }
     showBriefing(node);
   }
 
@@ -460,7 +463,7 @@
 
   function battleTrack(state) {
     if (state.mission && state.mission.boss) return 'boss';
-    return ['battle', 'battle', 'frost', 'orbit'][state.sector] || 'battle';
+    return ['battle', 'battle', 'frost', 'orbit', 'abyss'][state.sector] || 'battle';
   }
 
   function mountBattle() {
@@ -601,7 +604,7 @@
     }).join('');
     return '<div class="pilot' + (sel === u.uid ? ' sel' : '') + (u.acted ? ' done' : '') + '" data-uid="' + u.uid + '">' +
       '<img src="' + SS.asset(d.art) + '" alt="">' +
-      '<div class="pi"><div class="pn"><span>' + d.name + '</span><small>' + d.call + '</small></div>' +
+      '<div class="pi"><div class="pn"><span>' + d.name + '</span><small>' + d.call + '</small>' + (u.prof >= 2 ? '<em class="lvbig">숙련 Lv.' + u.prof + '</em>' : '') + '</div>' +
       '<div class="pr">' + d.role + ' · HP ' + u.hp + '/' + u.maxHp + ' · 이동 ' + u.move + (d.passive ? ' · <b style="color:var(--cyan)">' + d.passive.name + '</b>' : '') + '</div>' +
       '<div class="hpbar"><i style="width:' + (u.hp / u.maxHp * 100) + '%"></i></div>' +
       '<div class="skills">' + sk + '</div></div></div>';
@@ -729,7 +732,7 @@
       var d = D.PILOTS[u.type];
       return '<button class="scard' + (sel === u.uid ? ' sel' : '') + (u.acted ? ' done' : '') + '" data-uid="' + u.uid + '">' +
         '<img src="' + SS.asset(d.art) + '" alt="">' +
-        '<span class="snm">' + d.name + '</span>' +
+        '<span class="snm">' + d.name + (u.prof >= 2 ? '<b class="lv">L' + u.prof + '</b>' : '') + '</span>' +
         '<span class="shp"><i style="width:' + (u.hp / u.maxHp * 100) + '%"></i></span>' +
         '</button>';
     }).join('');
@@ -1151,6 +1154,7 @@
     save.lifeHazards = (save.lifeHazards || 0) + st.stats.hazardKills;
     save.ach.first = save.ach.first || true;
     if (st.elite) save.ach.elite1 = true;
+    if (m.boss && m.sector === D.SECTORS.length - 1) save.ach.abyss = true;
     if (st.stats.turnCollisions >= 3) save.ach.combo3 = true;
     if (st.stats.blockSpawn >= 2) save.ach.block2 = true;
     if (st.stats.undone === 0) save.ach.noundo = true;
@@ -1175,7 +1179,23 @@
     if (save.clears >= 2) save.ach.clear2 = true;
     if (run.sector + 1 > save.bestSector) save.bestSector = run.sector + 1;
     run.rerolls = 1;
+    run.prof = run.prof || {};
+    var aliveT = {};
+    st.units.forEach(function (u) { if (u.side === 'ally') aliveT[u.type] = 1; });
+    var xp = D.PROF.xpWin + Math.min(3, Math.floor((st.stats.kills || 0) / 3));
+    var levups = [];
+    run.squad.forEach(function (pid) {
+      if (!aliveT[pid]) return;
+      var beforeL = profLevel(pid);
+      run.prof[pid] = (run.prof[pid] || 0) + xp;
+      var afterL = profLevel(pid);
+      if (afterL > beforeL) {
+        levups.push(D.PILOTS[pid].name + ' Lv.' + afterL);
+        if (afterL >= 3) save.ach.prof3 = true;
+      }
+    });
     persist();
+    if (levups.length) setTimeout(function () { flash('숙련 상승 — ' + levups.join(' · ')); }, 1400);
     toastAch(achBefore);
     SS.audio.play('win');
     SS.audio.music('victory');
@@ -1319,6 +1339,79 @@
     });
     persist();
     scheduleRunSave();
+  }
+
+  /* ---------------- 사건 노드 ---------------- */
+  function profLevel(pid) {
+    var xp = (run.prof && run.prof[pid]) || 0;
+    return xp >= D.PROF.lv3 ? 3 : xp >= D.PROF.lv2 ? 2 : 1;
+  }
+
+  function applyEffect(eff) {
+    var msg = [];
+    if (!eff) return msg;
+    if (eff.scrap) { run.scrap = Math.max(0, (run.scrap || 0) + eff.scrap); msg.push('스크랩 ' + (eff.scrap > 0 ? '+' : '') + eff.scrap); }
+    if (eff.power) {
+      run.gridPower = Math.max(0, Math.min(run.maxGridPower + 4, run.gridPower + eff.power));
+      msg.push('방어막 ' + (eff.power > 0 ? '+' : '') + eff.power);
+    }
+    if (eff.maxPower) { run.maxGridPower = Math.max(6, run.maxGridPower + eff.maxPower); msg.push('최대 방어막 ' + eff.maxPower); }
+    if (eff.maxHp) { run.hpBonus = (run.hpBonus || 0) + eff.maxHp; msg.push('분대 최대 체력 +' + eff.maxHp); }
+    if (eff.relic) {
+      var pool = Object.keys(D.RELICS).filter(function (id) { return run.relics.indexOf(id) < 0; });
+      if (pool.length) {
+        var idp = pool[Math.floor(Math.random() * pool.length)];
+        run.relics.push(idp);
+        save.seenRelics[idp] = 1;
+        msg.push('유물 ' + D.RELICS[idp].name);
+      } else { run.scrap += 12; msg.push('스크랩 +12'); }
+    }
+    for (var i = 0; i < (eff.upgrade || 0); i++) {
+      var ups = availableUpgrades();
+      if (!ups.length) { run.scrap += 8; msg.push('스크랩 +8'); break; }
+      applyReward(ups[0]);
+      msg.push(D.SKILLS[ups[0].sid].name + ' Lv.' + (ups[0].lv + 1));
+    }
+    persist();
+    scheduleRunSave();
+    return msg;
+  }
+
+  function showEvent(node) {
+    var ev = D.EVENTS.filter(function (e) { return e.id === node.event; })[0] || D.EVENTS[0];
+    var html = '<div class="mhead"><div><div class="mtitle"><small>EVENT</small>' + ev.name + '</div></div></div>' +
+      '<div class="mbody"><p>' + ev.text + '</p>' +
+      '<div class="evopts">';
+    ev.choices.forEach(function (c, i) {
+      html += '<button class="rcard" data-i="' + i + '"><span class="ic" style="font-size:1.1rem;font-weight:900;color:var(--amber)">' + (i + 1) + '</span>' +
+        '<span style="flex:1"><div class="rn">' + c.label + '</div><div class="rd">' + c.desc + '</div></span></button>';
+    });
+    html += '</div></div><div class="mfoot"><button class="btn ghost" data-x="close">돌아가기</button></div>';
+    modal(html, null, '.mbox.wide');
+    var box = $('mbox');
+    box.querySelectorAll('.rcard').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var c = ev.choices[+el.dataset.i];
+        pickNode(node);
+        run.events = (run.events || 0) + 1;
+        if (run.events >= 3) save.ach.event3 = true;
+        SS.audio.play('coin');
+        var eff = c.gain, okText = null;
+        if (c.risk) {
+          var roll = Math.random() < c.risk.chance;
+          eff = roll ? (c.risk.ok || {}) : (c.risk.fail || {});
+          okText = roll ? (c.risk.okText || '성공했습니다.') : (c.risk.failText || '실패했습니다.');
+        }
+        var msg = applyEffect(eff);
+        closeModal();
+        modal('<div class="mhead"><div><div class="mtitle"><small>EVENT RESULT</small>' + ev.name + '</div></div></div>' +
+          '<div class="mbody">' + (okText ? '<p>' + okText + '</p>' : '') +
+          (msg.length ? '<div class="objrow" style="margin-top:.35rem"><span class="dot"></span>' + msg.join(' · ') + '</div>' : '') +
+          '<div class="objrow" style="margin-top:.35rem;color:var(--muted)"><span class="dot" style="background:#4a566e"></span>스크랩 ' + (run.scrap || 0) + ' · 방어막 ' + run.gridPower + '/' + run.maxGridPower + '</div>' +
+          '</div><div class="mfoot"><button class="btn primary" data-x="go">계속</button></div>',
+          { go: function () { closeModal(); advance(null); } });
+      });
+    });
   }
 
   /* ---------------- 스크랩 상점 ---------------- */
@@ -1474,7 +1567,7 @@
       return;
     }
     run.node++;
-    if (run.node > 2) {
+    if (run.node > 3) {
       run.sector++;
       run.node = 0;
       run.gridPower = Math.min(run.maxGridPower + 2, run.gridPower + 2);
