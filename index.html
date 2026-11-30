@@ -796,6 +796,10 @@ img { -webkit-user-drag: none; }
   transition-duration: .001ms !important;
 }
 
+.u.enraged img { filter: drop-shadow(0 4px 0 rgba(0,0,0,.6)) drop-shadow(0 0 16px rgba(255, 60, 40, .85)) saturate(1.2); }
+.u.enraged .u-name { color: #ffd0c0; border-color: rgba(255, 90, 60, .7); background: rgba(60, 10, 6, .9); }
+.u.enraged .u-name::after { content: ' 격노'; color: #ff7a5a; font-size: .44rem; }
+
 </style>
 </head>
 <body>
@@ -1211,7 +1215,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 0, 4]],
       enemies: [['needler', 5, 0], ['charger', 3, 1], ['slammer', 0, 2], ['spawner', 4, 2], ['needler', 0, 0], ['charger', 5, 3]],
-      objective: { kind: 'block_spawn', need: 1, text: '소환 1회 저지하기' }
+      objective: { kind: 'block_spawn', need: 1, text: '소환 1회 저지하기' },
+      alts: [{
+        map: [
+          '..#...',
+          '.~..~.',
+          '..B...',
+          '...*..',
+          '.#..=.',
+          '..C...'
+        ],
+        enemies: [['needler', 5, 0], ['charger', 2, 1], ['slammer', 0, 2], ['spawner', 3, 2], ['buster', 4, 0]]
+      }]
     },
     {
       id: 's1c', sector: 0, idx: 2, name: '가시 군주', turns: 5, boss: true,
@@ -1262,7 +1277,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
       enemies: [['spawner', 2, 0], ['spawner', 3, 0], ['beam', 0, 2], ['charger', 5, 3], ['welder', 0, 3], ['slammer', 5, 1]],
-      objective: { kind: 'block_spawn', need: 2, text: '소환 2회 저지하기' }
+      objective: { kind: 'block_spawn', need: 2, text: '소환 2회 저지하기' },
+      alts: [{
+        map: [
+          '......',
+          '.*..*.',
+          '.^..^.',
+          '..B...',
+          '.=..=.',
+          '..C...'
+        ],
+        enemies: [['spawner', 1, 0], ['spawner', 4, 0], ['beam', 2, 2], ['charger', 5, 2], ['welder', 0, 3], ['buster', 3, 0]]
+      }]
     },
     {
       id: 's2c', sector: 1, idx: 2, name: '용광로', turns: 5, boss: true,
@@ -1296,7 +1322,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
       enemies: [['reaver', 4, 1], ['drone', 0, 2], ['shield', 5, 4], ['needler', 3, 0], ['reaver', 0, 3], ['buster', 5, 0]],
-      objective: { kind: 'no_loss', need: 1, text: '파일럿 손실 없이 클리어' }
+      objective: { kind: 'no_loss', need: 1, text: '파일럿 손실 없이 클리어' },
+      alts: [{
+        map: [
+          '......',
+          '..ii..',
+          '._.._.',
+          '..~~..',
+          '.=..=.',
+          '..C...'
+        ],
+        enemies: [['reaver', 3, 0], ['drone', 0, 0], ['shield', 5, 2], ['needler', 2, 2], ['buster', 5, 1]]
+      }]
     },
     {
       id: 's3b', sector: 2, idx: 1, name: '얼음 우리', turns: 4,
@@ -1476,12 +1513,18 @@ window.SS = window.SS || {};
     opts = opts || {};
     var m = D.MISSIONS.filter(function (x) { return x.id === missionId; })[0];
     if (!m) m = D.MISSIONS[0];
+    var lay = m;
+    if (m.alts && m.alts.length) {
+      var lr = mulberry32((run.seed + m.id.charCodeAt(1) * 17 + m.id.charCodeAt(2) * 7) | 0)();
+      if (lr > 0.5) lay = m.alts[Math.floor(lr * 91) % m.alts.length];
+    }
     var st = {
       v: 1,
       missionId: m.id,
       mission: m,
+      layout: lay === m ? 0 : 1,
       sector: m.sector,
-      map: m.map.map(function (r) { return r.replace(/C/g, '.'); }),
+      map: lay.map.map(function (r) { return r.replace(/C/g, '.'); }),
       core: { x: m.core[0], y: m.core[1] },
       units: [],
       telegraphs: [],
@@ -1511,7 +1554,7 @@ window.SS = window.SS || {};
     }
     // 분대 배치: 임무 지정 좌표 우선, 없으면 코어 주변 빈 칸
     var pos = {}, used = {};
-    m.squad.forEach(function (p) {
+    (lay.squad || m.squad).forEach(function (p) {
       if (run.squad.indexOf(p[0]) >= 0) { pos[p[0]] = { x: p[1], y: p[2] }; used[p[1] + ',' + p[2]] = 1; }
     });
     run.squad.forEach(function (pid) {
@@ -1550,10 +1593,10 @@ window.SS = window.SS || {};
       });
     });
     for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) {
-      if (m.map[y2].charAt(x2) === 'B') spawnBarrel(st, x2, y2);
+      if (lay.map[y2].charAt(x2) === 'B') spawnBarrel(st, x2, y2);
     }
-    for (var e = 0; e < m.enemies.length; e++) {
-      var en = m.enemies[e];
+    for (var e = 0; e < lay.enemies.length; e++) {
+      var en = lay.enemies[e];
       spawnEnemy(st, en[0], en[1], en[2]);
     }
     st.units.forEach(function (u) { if (u.side === 'enemy') chooseTelegraph(st, u); });
@@ -2103,6 +2146,13 @@ window.SS = window.SS || {};
         tg.dir = dirTo(e, best);
       }
     }
+    if (d.boss && e.hp <= e.maxHp / 2) {
+      tg.dmg += 1;
+      if (!e.enraged) {
+        e.enraged = true;
+        st.log.push({ turn: st.turn, text: D.ENEMIES[e.type].name + ' 격노 — 공격 피해 +1' });
+      }
+    }
     st.telegraphs.push(tg);
   }
 
@@ -2555,6 +2605,7 @@ window.SS = window.SS || {};
       var tg = st.telegraphs.filter(function (t) { return t.uid === u.uid; })[0];
       el.classList.toggle('armed', !!tg);
       el.classList.toggle('pinned', (u.pin || 0) > 0);
+      el.classList.toggle('enraged', !!u.enraged);
       el.classList.toggle('hurtflash', false);
     });
     // 죽은 유닛 정리
