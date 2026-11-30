@@ -103,7 +103,7 @@ img { -webkit-user-drag: none; }
   background:
     linear-gradient(180deg, rgba(5, 8, 15, .82) 0%, rgba(5, 8, 15, .38) 30%, rgba(5, 8, 15, .1) 54%, rgba(5, 8, 15, .68) 80%, rgba(5, 8, 15, .96) 100%);
 }
-.t-inner { position: relative; z-index: 2; padding: 13vh 1.4rem 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.t-inner { position: relative; z-index: 2; padding: 13vh 1.4rem 4.2rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .t-kicker {
   font-size: .62rem; letter-spacing: .34em; font-weight: 800; color: var(--amber);
   border: 1px solid rgba(242, 178, 63, .55); padding: .3rem .6rem; margin-bottom: .5rem;
@@ -742,6 +742,19 @@ img { -webkit-user-drag: none; }
   .tip-line { margin-top: .5rem; }
 }
 
+/* 짧은 화면: 타이틀 압축 */
+@media (max-height: 700px) {
+  .t-inner { padding-top: 5.5vh; }
+  .t-logo { font-size: clamp(2.2rem, 11vw, 4rem); }
+  .t-kicker { font-size: .56rem; }
+  .t-sub { font-size: .82rem; }
+  .t-squad { margin-bottom: .35rem; }
+  .t-actions { margin-top: .8rem; gap: .42rem; }
+  .t-actions .btn { padding: .52rem 1rem; }
+  .btn.primary.big { padding: .62rem 1.1rem; font-size: .96rem; }
+  .t-best { margin-top: .4rem; font-size: .66rem; }
+}
+
 /* 짧은 화면: 보드 크기 우선 */
 @media (max-height: 700px) {
   .sbtn { padding: .3rem .4rem; }
@@ -1041,7 +1054,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.7.0';
+  D.VERSION = '2.8.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
