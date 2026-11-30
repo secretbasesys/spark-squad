@@ -33,7 +33,7 @@ html, body {
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 body { overflow: hidden; }
-#app { position: relative; height: 100dvh; width: 100%; overflow: hidden; background:
+#app { position: relative; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; background:
   radial-gradient(1200px 600px at 50% -10%, #16294c 0%, #070c17 70%); }
 .screen { position: absolute; inset: 0; display: none; flex-direction: column; z-index: 10; }
 .screen.active { display: flex; }
@@ -486,7 +486,7 @@ img { -webkit-user-drag: none; }
 .modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: .8rem; background: rgba(4, 8, 15, .78); backdrop-filter: blur(3px); }
 .modal.hidden { display: none; }
 .mbox {
-  width: min(440px, 100%); max-height: 88dvh; overflow-y: auto;
+  width: min(440px, 100%); max-height: 88vh; max-height: 88dvh; overflow-y: auto;
   background: linear-gradient(180deg, #182746, #101a2e);
   border: 2px solid var(--line2); box-shadow: 0 0 0 3px #060b15, 0 24px 60px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(150, 200, 255, .18);
   padding: .9rem;

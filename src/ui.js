@@ -1036,6 +1036,7 @@
         SS.audio.play('bossIn');
         SS.audio.music('boss', { rate: 1, restart: true });
       }, 500);
+      if (run.endless && st.phase === 'player' && st.turn % 5 === 0) grantEndlessRelic();
       setTimeout(function () {
         busy = false;
         if (st.phase === 'player') {
@@ -1050,6 +1051,18 @@
         checkEnd();
       }, dur(420));
     }, dur(420));
+  }
+
+  function grantEndlessRelic() {
+    var pool = Object.keys(D.RELICS).filter(function (id) { return run.relics.indexOf(id) < 0; });
+    if (!pool.length) { run.gridPower = Math.min(run.maxGridPower + 4, run.gridPower + 2); flash('무한 방어 보급 — 방어막 +2'); return; }
+    var id = pool[Math.floor(Math.random() * pool.length)];
+    run.relics.push(id);
+    if (st.relics.indexOf(id) < 0) st.relics.push(id);
+    save.seenRelics[id] = 1;
+    persist();
+    SS.audio.play('coin');
+    flash('무한 방어 보급 — ' + D.RELICS[id].name);
   }
 
   function checkEnd() {
@@ -2138,6 +2151,24 @@
       if (mod.id === 'surge') st.ascDmg = 1;
       if (mod.id === 'swarm') st.wave.count += 1;
       if (mod.id === 'powercut') { run.gridPower = 10; st.gridPower = 10; st.maxGridPower = 12; }
+      if (mod.id === 'conduit' || mod.id === 'steam') {
+        var rrM = E.mulberry32(seed + 101), freeM = [];
+        for (var my = 0; my < 6; my++) for (var mx = 0; mx < 6; mx++) {
+          if (!D.TILES[st.map[my][mx]].pass || st.map[my][mx] === '*') continue;
+          if (mx === st.core.x && my === st.core.y) continue;
+          freeM.push({ x: mx, y: my });
+        }
+        freeM.sort(function () { return rrM() - 0.5; });
+        for (var mi = 0; mi < freeM.length && mi < 3; mi++) {
+          var q = freeM[mi];
+          if (E.unitAt(st, q.x, q.y)) continue;
+          if (mod.id === 'conduit') { if (D.TILES[st.map[q.y][q.x]].pass) E.setTile(st, q.x, q.y, 'c'); }
+          else { if (D.TILES[st.map[q.y][q.x]].pass) E.setTile(st, q.x, q.y, 's'); }
+        }
+        R.syncTiles && R.syncTiles();
+      }
+      if (mod.id === 'elite') st.eliteDmg = 1;
+      if (mod.id === 'austerity') { run.maxGridPower = 10; st.maxGridPower = 10; st.gridPower = Math.min(st.gridPower, 10); }
       if (mod.id === 'brittle') {
         var rr2 = E.mulberry32(seed + 31);
         var cands = [];
@@ -2170,6 +2201,7 @@
       if (survived > (save.endlessBest || 0)) save.endlessBest = survived;
       if (survived >= 15) save.ach.endless15 = true;
       if (survived >= 25) save.ach.endless25 = true;
+      if (survived >= 30) save.ach.endless30 = true;
     } else {
       if (survived > (save.dailyBest || 0)) save.dailyBest = survived;
       save.dailyDate = new Date().toISOString().slice(0, 10);

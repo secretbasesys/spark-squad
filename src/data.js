@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.2.0';
+  D.VERSION = '3.3.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1032,6 +1032,7 @@ window.SS = window.SS || {};
     { id: 'voltwin', name: '전격 지휘', desc: '볼트를 편성해 전투를 클리어했습니다.' },
     { id: 'codex14', name: '적 도감 완성', desc: '14종 이상의 적을 조우했습니다.' },
     { id: 'endless25', name: '무한 방어 25턴', desc: '무한 방어에서 25턴을 버텼습니다.' },
+    { id: 'endless30', name: '끝없는 새벽', desc: '무한 방어에서 30턴을 버텼습니다.' },
     { id: 'clear4', name: '궤도 탈환', desc: '궤도 정거장의 코어 이터를 넘고 모든 코어를 되살렸습니다.' },
     { id: 'elite1', name: '정예 사냥', desc: '정예 전투를 클리어했습니다.' },
     { id: 'shop1', name: '첫 거래', desc: '스크랩 상점에서 처음으로 물건을 샀습니다.' },
@@ -1051,7 +1052,11 @@ window.SS = window.SS || {};
     { id: 'surge', name: '과부하', desc: '적 예고선 피해 +1' },
     { id: 'swarm', name: '증원 소집', desc: '증원 웨이브마다 1기 추가' },
     { id: 'brittle', name: '균열 지대', desc: '지형 2칸이 균열로 바뀜' },
-    { id: 'powercut', name: '전력 부족', desc: '시작 방어막 -2' }
+    { id: 'powercut', name: '전력 부족', desc: '시작 방어막 -2' },
+    { id: 'conduit', name: '전도 구역', desc: '전도성 판 3칸이 깔림' },
+    { id: 'steam', name: '증기 지대', desc: '증기 구덩이 3칸이 열림' },
+    { id: 'elite', name: '정예 습격', desc: '적 예고선 피해 +1' },
+    { id: 'austerity', name: '부품 부족', desc: '최대 방어막 -2' }
   ];
 
   /* ---------------- 위험도(상승) ---------------- */  D.ASC = [
