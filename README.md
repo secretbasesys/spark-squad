@@ -54,6 +54,8 @@ WebAudio로 합성한 16비트 칩튠 BGM(전투 · 보스 · 빙하 · 궤도 �
 
 ## 개발
 
+소스는 이 저장소의 `src/`(page.html·data·engine·render·audio·ui·style)와 `assets/`(WebP)에 함께 들어 있습니다. `python3 build.py out.html`로 단일 파일을 다시 만들 수 있습니다.
+
 ```
 python3 gen_assets.py      # 픽셀 아트 생성 (assets_raw)
 python3 convert_assets.py  # 크로마키 제거 + 팔레트 양자화 + WebP
