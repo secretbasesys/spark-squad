@@ -65,7 +65,9 @@ python3 qa_boss.py         # 보스 등장·격노 검증
 python3 qa_volt.py         # 볼트 연쇄/감전 검증
 python3 qa_relics.py       # 유물 세트 검증
 python3 qa_asc.py          # 위험도 검증
-python3 qa_volt.py --help  # (볼트 검증)
+python3 qa_ascend_run.py   # 위험도 해금 체인(12전투 완주)
+python3 qa_fuzz.py         # 무작위 행동 24전투 퍼징(불변식 검사)
+python3 qa_volt.py         # 볼트 연쇄/감전 검증
 python3 qa3.py             # 3해상도 스크린샷 + 오버플로/콘솔 검사
 python3 live_check.py      # 배포 URL 실접속 확인
 ```

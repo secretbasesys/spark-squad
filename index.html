@@ -1041,7 +1041,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.6.0';
+  D.VERSION = '2.7.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -3808,7 +3808,7 @@ window.SS = window.SS || {};
 
   /* ---------------- 저장 ---------------- */
   function loadSave() {
-    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0 };
+    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0 };
     try {
       var s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
       for (var k in d) if (s[k] === undefined) s[k] = d[k];
@@ -4406,7 +4406,7 @@ window.SS = window.SS || {};
       var tg = st.telegraphs.filter(function (t) { return t.uid === e.uid; })[0];
       return '<div class="trow">' +
         '<img src="' + SS.asset(d.art) + '" alt="">' +
-        '<div style="flex:1;min-width:0"><div class="tn">' + d.name + ' <span class="th">' + e.hp + '/' + e.maxHp + '</span>' + (e.enraged ? ' <span class="tt rage">격노</span>' : '') + '</div>' +
+        '<div style="flex:1;min-width:0"><div class="tn">' + d.name + ' <span class="th">' + e.hp + '/' + e.maxHp + '</span>' + (e.enraged ? ' <span class="tt rage">격노</span>' : '') + (d.ai === 'hunt' ? ' <span class="tt">파일럿 추적</span>' : '') + '</div>' +
         '<div class="th">' + (tg ? d.threat : (d.shape === 'none' ? '소환 준비' : '이동 중')) + '</div></div>' +
         (tg ? '<span class="tt">' + tg.dmg + ' 피해</span>' : '') +
         '</div>';
@@ -4787,6 +4787,11 @@ window.SS = window.SS || {};
     if (has('block')) setTimeout(function () { SS.audio.play('block'); }, 200);
     if (has('spawn')) setTimeout(function () { SS.audio.play('spawn'); }, 200);
     if (has('enrage')) setTimeout(function () { SS.audio.play('enrage'); }, 260);
+    if (save.haptics !== false && navigator.vibrate) {
+      if (has('coreHit')) navigator.vibrate(60);
+      else if (has('enrage')) navigator.vibrate([30, 50, 30]);
+      else if (has('kill')) navigator.vibrate(25);
+    }
     if (has('chain')) setTimeout(function () { SS.audio.play('chain'); }, 120);
   }
 
@@ -5188,6 +5193,7 @@ window.SS = window.SS || {};
       '<div class="switch"><span>효과음 <small>SFX</small></span><button class="btn small" id="sw-sound">' + (save.sound ? '켜짐' : '꺼짐') + '</button></div>' +
       '<div class="switch"><span>효과음 음량</span><button class="btn small" id="sw-sfxvol">' + ['작게', '보통', '크게'][save.sfxVol || 1] + '</button></div>' +
       '<div class="switch"><span>화면 연출</span><button class="btn small" id="sw-motion">' + (save.reduceMotion ? '간단히' : '풍부히') + '</button></div>' +
+      '<div class="switch"><span>진동 <small>모바일</small></span><button class="btn small" id="sw-haptic">' + (save.haptics !== false ? '켜짐' : '꺼짐') + '</button></div>' +
       '<div class="switch"><span>진행 기록</span><button class="btn small danger" id="sw-reset">초기화</button></div>' +
       '<div class="tipbox">조작 · 파일럿을 탭해 선택 → 이동 칸을 탭해 이동 → 스킬을 탭하고 대상 칸을 탭하면 예상 결과가 표시됩니다. 실행을 누르면 적용되고, 되돌리기로 언제든 취소할 수 있습니다. 키보드: Z 되돌리기 · Enter 턴 종료 · Tab 기체 전환 · M 음소거</div>' +
       '</div><div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>');
@@ -5217,6 +5223,11 @@ window.SS = window.SS || {};
     box.querySelector('#sw-sound').onclick = function () {
       save.sound = !save.sound; persist(); SS.audio.setEnabled(save.sound);
       this.textContent = save.sound ? '켜짐' : '꺼짐';
+    };
+    box.querySelector('#sw-haptic').onclick = function () {
+      save.haptics = !(save.haptics !== false); persist();
+      this.textContent = save.haptics ? '켜짐' : '꺼짐';
+      if (save.haptics && navigator.vibrate) navigator.vibrate(30);
     };
     box.querySelector('#sw-reset').onclick = function () {
       if (!confirm('도감·업적·기록을 모두 지웁니다. 계속할까요?')) return;
