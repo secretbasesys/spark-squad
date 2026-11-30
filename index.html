@@ -419,7 +419,8 @@ img { -webkit-user-drag: none; }
 .trow { display: flex; gap: .4rem; align-items: center; padding: .3rem .35rem; background: #101c33; border: 1px solid var(--line); border-radius: 3px; }
 .trow img { width: 1.7rem; height: 1.7rem; object-fit: contain; image-rendering: pixelated; }
 .trow .tn { font-size: .7rem; font-weight: 800; flex: 1; }
-.trow .tt { font-size: .58rem; color: var(--red); font-weight: 800; }
+.trow .tt.rage { background: #ff6b52; color: #1b0703; }
+.tt { font-size: .58rem; color: var(--red); font-weight: 800; }
 .trow .th { font-size: .58rem; color: var(--muted); }
 .logbox { font-size: .62rem; color: var(--muted); line-height: 1.5; max-height: 8rem; overflow: hidden; }
 .logbox b { color: var(--ink2); }
@@ -626,6 +627,44 @@ img { -webkit-user-drag: none; }
   white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
 }
 .hint-toast.show { opacity: 1; }
+
+/* ---------------- 보스 등장 ---------------- */
+.boss-intro {
+  position: fixed; inset: 0; z-index: 182; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; opacity: 0; transition: opacity .3s ease;
+}
+.boss-intro.show { opacity: 1; }
+.boss-intro.hide { display: none; }
+.bi-veil {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, rgba(70, 12, 10, .42), rgba(3, 5, 10, .86) 64%);
+}
+.bi-card {
+  position: relative; display: flex; align-items: center; gap: .9rem;
+  max-width: min(560px, 90vw); padding: .8rem 1rem .85rem .8rem;
+  background: linear-gradient(180deg, #1d1420, #0a0e18 70%);
+  border: 2px solid #b4453a; border-radius: 3px;
+  box-shadow: 0 0 0 2px #080d16, 0 14px 44px rgba(0, 0, 0, .72), 0 0 46px rgba(255, 86, 64, .22);
+  transform: translateY(10px) scale(.97); animation: bossIn .45s cubic-bezier(.2, .9, .25, 1.2) forwards;
+}
+@keyframes bossIn { to { transform: none; } }
+.bi-card img {
+  width: clamp(4.6rem, 20vw, 7.2rem); height: clamp(4.6rem, 20vw, 7.2rem);
+  object-fit: contain; image-rendering: pixelated;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 96, 70, .22), transparent 66%);
+  filter: drop-shadow(0 4px 14px rgba(255, 80, 60, .35));
+}
+.bi-copy { display: flex; flex-direction: column; gap: .18rem; min-width: 0; }
+.bi-copy small { font-size: .56rem; letter-spacing: .26em; font-weight: 900; color: #ff9a84; }
+.bi-copy b { font-size: clamp(1.15rem, 5.4vw, 1.6rem); font-weight: 900; color: #fff2e6; letter-spacing: -.01em; line-height: 1.05; }
+.bi-copy span { font-size: .72rem; font-weight: 800; color: #ffc9a8; }
+.bi-copy em { font-size: .64rem; font-style: normal; font-weight: 700; color: #d7a9b6; line-height: 1.45; margin-top: .12rem; }
+
+/* 격노 표시 */
+.u.enraged .u-body { filter: drop-shadow(0 0 8px rgba(255, 70, 50, .9)) saturate(1.25); }
+.u.enraged .u-name { color: #ff9c88; }
+.enrage-pulse { animation: enragePulse .5s ease-in-out 3; }
+@keyframes enragePulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.6) saturate(1.6) drop-shadow(0 0 12px #ff5a3c); } }
 
 /* 지도 규칙 카드 */
 .rules { margin: .4rem 0 0; padding-left: 1rem; font-size: .68rem; color: var(--muted); line-height: 1.6; }
@@ -926,6 +965,18 @@ img { -webkit-user-drag: none; }
   </section>
 
   <div class="turn-banner hide" id="turnBanner"></div>
+  <div class="boss-intro hide" id="bossIntro">
+    <div class="bi-veil"></div>
+    <div class="bi-card">
+      <img id="biImg" alt="">
+      <div class="bi-copy">
+        <small>BOSS ENCOUNTER</small>
+        <b id="biName"></b>
+        <span id="biThreat"></span>
+        <em id="biHint"></em>
+      </div>
+    </div>
+  </div>
   <div class="hint-toast" id="hintToast"></div>
 
   <!-- ================= 모달 ================= -->
@@ -1144,18 +1195,24 @@ window.SS = window.SS || {};
     thorn: {
       id: 'thorn', name: '가시 군주', art: 'b_thorn', boss: true, hp: 12, move: 1, dmg: 1,
       shape: 'cross', len: 2, ai: 'advance', range: '덩굴', threat: '십자 2칸 덩굴 + 소환 균열',
+      enrage: { shape: 'cross', len: 3, dmg: 2, push: 1 },
+      enrageText: '덩굴이 땅을 찢으며 사방 3칸으로 뻗습니다. 소환 균열도 2개로 늘어납니다.',
       tip: '사방 2칸이 위험합니다. 덩굴 사이 빈 칸으로 피하고, 소환 균열을 막으세요.',
       bio: '초원 폐허를 삼킨 덩굴 기계. 트랙터 머리에서 가시 덩굴을 뻗는다.'
     },
     forge: {
       id: 'forge', name: '용광로', art: 'b_forge', boss: true, hp: 15, move: 0, dmg: 1,
       shape: 'cross', len: 2, ai: 'hold', range: '화염', threat: '십자 2칸 화염 분출 + 용암 생성',
+      enrage: { shape: 'cross', len: 3, dmg: 2, push: 0 },
+      enrageText: '노심이 터져 사방 3칸이 백열로 타오릅니다. 용암도 2곳으로 늘어납니다.',
       tip: '피해가 큽니다. 예고선을 밀어서 벽 쪽으로 돌리고, 용암 길을 활용하세요.',
       bio: '스스로를 다시 불붙인 용광로. 식지 않는 코어가 대지를 태운다.'
     },
     frost: {
       id: 'frost', name: '서리 거인', art: 'b_frost', boss: true, hp: 15, move: 1, dmg: 2,
       shape: 'cone', len: 2, ai: 'advance', range: '빙결', threat: '전방 부채꼴 3칸 빙결 + 얼음벽',
+      enrage: { shape: 'cone', len: 3, dmg: 2, push: 1 },
+      enrageText: '숨결이 넓어져 부채꼴이 3칸으로 늘고, 밀려난 유닛이 얼음 위로 미끄러집니다.',
       tip: '부채꼴을 옆으로 흘리고, 얼음판 위로 밀어 미끄러뜨리세요.',
       bio: '빙하 폐허의 마지막 방어기. 숨결이 닿는 곳은 얼어붙는다.'
     }
@@ -1218,7 +1275,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 3, 5], ['swap', 2, 4]],
       enemies: [['needler', 5, 1], ['slammer', 4, 3]],
-      objective: { kind: 'collisions', need: 1, text: '충돌 1회 일으키기' }
+      objective: { kind: 'collisions', need: 1, text: '충돌 1회 일으키기' },
+      alts: [{
+        map: [
+          '......',
+          '..~~..',
+          '.#..#.',
+          '......',
+          '.=...=',
+          '..C...'
+        ],
+        enemies: [['needler', 4, 1], ['slammer', 3, 3]]
+      }]
     },
     {
       id: 's1b', sector: 0, idx: 1, name: '녹슨 무리', turns: 4,
@@ -1263,7 +1331,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
       enemies: [['thorn', 3, 1], ['needler', 5, 4], ['slammer', 0, 3], ['reaver', 5, 1]],
-      objective: { kind: 'no_loss', need: 1, text: '파일럿 손실 없이 클리어' }
+      objective: { kind: 'no_loss', need: 1, text: '파일럿 손실 없이 클리어' },
+      alts: [{
+        map: [
+          '.~~.~.',
+          '..~...',
+          '......',
+          '..#...',
+          '.=...=',
+          '..C...'
+        ],
+        enemies: [['thorn', 3, 1], ['needler', 5, 3], ['slammer', 0, 2], ['reaver', 5, 0]]
+      }]
     },
     {
       id: 's2a', sector: 1, idx: 0, name: '불똥', turns: 4,
@@ -1280,7 +1359,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4], ['nova', 4, 4]],
       enemies: [['welder', 4, 1], ['beam', 1, 3], ['slammer', 3, 4], ['needler', 5, 1], ['welder', 0, 3], ['buster', 3, 0]],
-      objective: { kind: 'collisions', need: 2, text: '충돌 2회 일으키기' }
+      objective: { kind: 'collisions', need: 2, text: '충돌 2회 일으키기' },
+      alts: [{
+        map: [
+          '......',
+          '.^.B^.',
+          '..^...',
+          '.B..^.',
+          '.#..=.',
+          '..C...'
+        ],
+        enemies: [['welder', 4, 1], ['beam', 1, 2], ['slammer', 4, 4], ['needler', 5, 0], ['welder', 0, 4], ['buster', 3, 1]]
+      }]
     },
     {
       id: 's2b', sector: 1, idx: 1, name: '소환진', turns: 4,
@@ -1325,7 +1415,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4], ['nova', 4, 4]],
       enemies: [['forge', 2, 1], ['welder', 0, 4], ['beam', 5, 2], ['slammer', 4, 3]],
-      objective: { kind: 'hazard_kills', need: 1, text: '지형으로 적 1기 처치' }
+      objective: { kind: 'hazard_kills', need: 1, text: '지형으로 적 1기 처치' },
+      alts: [{
+        map: [
+          '.^.^..',
+          '......',
+          '^.=..^',
+          '......',
+          '.#..=.',
+          '..C...'
+        ],
+        enemies: [['forge', 2, 1], ['welder', 5, 4], ['beam', 0, 2], ['slammer', 4, 2]]
+      }]
     },
     {
       id: 's3a', sector: 2, idx: 0, name: '서리 바람', turns: 4,
@@ -1370,7 +1471,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
       enemies: [['shield', 2, 1], ['reaver', 1, 2], ['drone', 4, 0], ['needler', 5, 4], ['spawner', 2, 2], ['shield', 4, 2], ['buster', 3, 3]],
-      objective: { kind: 'hazard_kills', need: 2, text: '지형으로 적 2기 처치' }
+      objective: { kind: 'hazard_kills', need: 2, text: '지형으로 적 2기 처치' },
+      alts: [{
+        map: [
+          '#....#',
+          '.i..i.',
+          '.~**~.',
+          '..B...',
+          '.=..=.',
+          '..C...'
+        ],
+        enemies: [['shield', 2, 1], ['reaver', 4, 3], ['drone', 4, 0], ['needler', 5, 4], ['spawner', 3, 1], ['shield', 0, 2], ['buster', 3, 3]]
+      }]
     },
     {
       id: 's3c', sector: 2, idx: 2, name: '서리 거인', turns: 6, boss: true,
@@ -1387,7 +1499,18 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
       enemies: [['frost', 3, 1], ['reaver', 0, 3], ['beam', 5, 3], ['shield', 2, 3], ['drone', 5, 0], ['reaver', 0, 4]],
-      objective: { kind: 'no_core_damage', need: 1, text: '코어 피해 0으로 클리어' }
+      objective: { kind: 'no_core_damage', need: 1, text: '코어 피해 0으로 클리어' },
+      alts: [{
+        map: [
+          '.i..i.',
+          '.._...',
+          '.#..#.',
+          '.~..~.',
+          '.=..=.',
+          '..C...'
+        ],
+        enemies: [['frost', 3, 0], ['reaver', 0, 3], ['beam', 4, 3], ['shield', 2, 2], ['drone', 5, 0], ['reaver', 0, 4]]
+      }]
     }
   ];
 
@@ -1529,20 +1652,25 @@ window.SS = window.SS || {};
   }
 
   /* ---------------- 상태 생성 ---------------- */
+  function layoutOf(seed, m) {
+    if (!m.alts || !m.alts.length) return 0;
+    var h = 0;
+    for (var i = 0; i < m.id.length; i++) h = (h * 31 + m.id.charCodeAt(i)) | 0;
+    var r = mulberry32((seed * 7 + h) | 0)();
+    return r > 0.5 ? 1 : 0;
+  }
+
   function newBattle(run, missionId, opts) {
     opts = opts || {};
     var m = D.MISSIONS.filter(function (x) { return x.id === missionId; })[0];
     if (!m) m = D.MISSIONS[0];
-    var lay = m;
-    if (m.alts && m.alts.length) {
-      var lr = mulberry32((run.seed + m.id.charCodeAt(1) * 17 + m.id.charCodeAt(2) * 7) | 0)();
-      if (lr > 0.5) lay = m.alts[Math.floor(lr * 91) % m.alts.length];
-    }
+    var li = layoutOf(run.seed, m);
+    var lay = li > 0 && m.alts && m.alts[li - 1] ? m.alts[li - 1] : m;
     var st = {
       v: 1,
       missionId: m.id,
       mission: m,
-      layout: lay === m ? 0 : 1,
+      layout: li,
       sector: m.sector,
       map: lay.map.map(function (r) { return r.replace(/C/g, '.'); }),
       core: { x: m.core[0], y: m.core[1] },
@@ -1915,19 +2043,7 @@ window.SS = window.SS || {};
           var su = unitAt(st, x, y);
           if (su && su.uid !== u.uid) out.push({ x: x, y: y });
         }
-      } else if (sk.kind === 'lock') {
-      dealDamage(st, tunit, sk.dmg, { cause: 'attack' });
-      if (tunit.alive) {
-        tunit.pin = sk.pinTurns || 2;
-        emit(st, { type: 'lock', x: tunit.x, y: tunit.y, uid: tunit.uid });
-        st.log.push({ turn: st.turn, text: D.ENEMIES[tunit.type].name + ' 고정 — ' + tunit.pin + '턴 이동 불가' });
-      }
-    } else if (sk.kind === 'heal') {
-      var heal = sk.heal || 3;
-      tunit.hp = Math.min(tunit.maxHp, tunit.hp + heal);
-      emit(st, { type: 'heal', x: tunit.x, y: tunit.y, uid: tunit.uid, amount: heal });
-      st.log.push({ turn: st.turn, text: D.PILOTS[tunit.type].name + ' 수리 +' + heal });
-    } else if (sk.kind === 'leap') {
+      } else if (sk.kind === 'leap') {
         for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
           if (Math.abs(x - u.x) + Math.abs(y - u.y) > sk.range) continue;
           var tt = D.TILES[tileAt(st, x, y)];
@@ -2142,15 +2258,29 @@ window.SS = window.SS || {};
       }
       return;
     }
-    var tg = { uid: e.uid, shape: d.shape, len: d.len, dmg: d.dmg, push: d.push || 0, dir: 2 };
+    // 보스 격노 — HP 50% 이하에서 공격 패턴·범위가 바뀚다.
+    var base = d;
+    if (d.boss && d.enrage && e.hp <= e.maxHp / 2) {
+      base = {};
+      for (var kb in d) base[kb] = d[kb];
+      for (var ke in d.enrage) base[ke] = d.enrage[ke];
+      if (!e.enraged) {
+        e.enraged = true;
+        st.log.push({ turn: st.turn, text: d.name + ' 격노 — 공격 패턴이 변했습니다' });
+        emit(st, { type: 'enrage', uid: e.uid, x: e.x, y: e.y, name: d.name });
+        if (st.phase === 'enemy') st.enrageBanner = d.name;
+      }
+    }
+    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg, push: base.push || 0, dir: 2 };
+    if (e.enraged) tg.enraged = true;
     var best = nearestTarget(st, e);
-    if (d.shape === 'line' && !canHit(st, e, tg, best)) best = nearestAlly(st, e) || best;
+    if (base.shape === 'line' && !canHit(st, e, tg, best)) best = nearestAlly(st, e) || best;
     if (best) {
-      if (d.shape === 'line') {
+      if (base.shape === 'line') {
         var dirs = [];
         for (var i = 0; i < 4; i++) {
           var score = 0, x = e.x, y = e.y;
-          for (var r = 1; r <= d.len; r++) {
+          for (var r = 1; r <= base.len; r++) {
             x += DIR[i].x; y += DIR[i].y;
             if (!inB(x, y)) break;
             if (D.TILES[tileAt(st, x, y)].tag === 'wall') break;
@@ -2164,13 +2294,6 @@ window.SS = window.SS || {};
         tg.dir = dirs[0].i;
       } else {
         tg.dir = dirTo(e, best);
-      }
-    }
-    if (d.boss && e.hp <= e.maxHp / 2) {
-      tg.dmg += 1;
-      if (!e.enraged) {
-        e.enraged = true;
-        st.log.push({ turn: st.turn, text: D.ENEMIES[e.type].name + ' 격노 — 공격 피해 +1' });
       }
     }
     st.telegraphs.push(tg);
@@ -2292,19 +2415,26 @@ window.SS = window.SS || {};
     });
     st.spawns = news;
 
-    // 4) 보스 특수 기믹
+    // 4) 보스 특수 기믹 — 격노 시 강화
     foes(st).forEach(function (e) {
       var d = D.ENEMIES[e.type];
       if (!d || !d.boss) return;
+      var extra = e.enraged ? 1 : 0;
       if (e.type === 'forge') {
-        var spot = randomEmpty(st, e, 2);
-        if (spot) st.warns.push({ x: spot.x, y: spot.y, kind: 'lava', timer: 1 });
+        for (var fi = 0; fi <= extra; fi++) {
+          var spot = randomEmpty(st, e, 2 + fi);
+          if (spot) st.warns.push({ x: spot.x, y: spot.y, kind: 'lava', timer: 1 });
+        }
       } else if (e.type === 'frost') {
-        var spot2 = randomEmpty(st, e, 2);
-        if (spot2) st.warns.push({ x: spot2.x, y: spot2.y, kind: 'ice', timer: 1 });
-      } else if (e.type === 'thorn' && st.spawns.length < 3) {
-        var spot3 = randomEmpty(st, e, 3);
-        if (spot3) st.spawns.push({ x: spot3.x, y: spot3.y, timer: 3, kind: 'mite', from: e.uid });
+        for (var si = 0; si <= extra; si++) {
+          var spot2 = randomEmpty(st, e, 2 + si);
+          if (spot2) st.warns.push({ x: spot2.x, y: spot2.y, kind: 'ice', timer: 1 });
+        }
+      } else if (e.type === 'thorn' && st.spawns.length < (e.enraged ? 5 : 3)) {
+        for (var ti = 0; ti <= extra; ti++) {
+          var spot3 = randomEmpty(st, e, 3);
+          if (spot3) st.spawns.push({ x: spot3.x, y: spot3.y, timer: 3, kind: 'mite', from: e.uid });
+        }
       }
     });
     // 지형 경고 처리
@@ -2484,7 +2614,7 @@ window.SS = window.SS || {};
     hasRelic: hasRelic, spawnEnemy: spawnEnemy, chooseTelegraph: chooseTelegraph,
     dealDamage: dealDamage, hitCore: hitCore, checkObjective: checkObjective, nearestTarget: nearestTarget,
     dirTo: dirTo, isCoreAt: isCoreAt, setTile: setTile, mulberry32: mulberry32, hasSpawn: hasSpawn, forecast: forecast,
-    variantOf: variantOf, VARIANTS: VARIANTS,
+    variantOf: variantOf, VARIANTS: VARIANTS, layoutOf: layoutOf,
     spawnBarrel: spawnBarrel, explode: explode, VARIANTS2: null
   };
 
@@ -2836,6 +2966,16 @@ window.SS = window.SS || {};
       } else if (ev.type === 'warp' || ev.type === 'leap') {
         spark(ev.x, ev.y, '#c79bff', 10);
         spark(ev.x2 !== undefined ? ev.x2 : ev.to.x, ev.y2 !== undefined ? ev.y2 : ev.to.y, '#c79bff', 10);
+      } else if (ev.type === 'enrage') {
+        burstRing(ev.x, ev.y, '#ff5a3c');
+        spark(ev.x, ev.y, '#ff7a4a', 16);
+        shake = Math.max(shake, 9);
+        var re = unitEls[ev.uid];
+        if (re) {
+          re.classList.add('enrage-pulse');
+          setTimeout(function () { re.classList.remove('enrage-pulse'); }, 1600);
+        }
+        num(ev.x, ev.y, '격노', 'core');
       }
     });
     if (shake) {
@@ -3007,7 +3147,17 @@ window.SS = window.SS || {};
     undo: function () { tone(500, 0.06, 'triangle', 0.04, 300); },
     coin: function () { tone(880, 0.07, 'square', 0.05); tone(1320, 0.1, 'square', 0.04, null, 0.07); },
     block: function () { tone(700, 0.1, 'square', 0.05, 900); },
-    spawn: function () { tone(180, 0.2, 'sawtooth', 0.04, 400); }
+    spawn: function () { tone(180, 0.2, 'sawtooth', 0.04, 400); },
+    bossIn: function () {
+      tone(98, 0.7, 'sawtooth', 0.07, 62);
+      tone(147, 0.55, 'square', 0.035, null, 0.14);
+      noise(0.5, 0.05, 260, 0.02);
+    },
+    enrage: function () {
+      tone(70, 0.5, 'sawtooth', 0.08, 44);
+      tone(220, 0.22, 'square', 0.05, 660, 0.04);
+      noise(0.4, 0.06, 520, 0.02);
+    }
   };
 
   SS.audio = {
@@ -3338,6 +3488,8 @@ window.SS = window.SS || {};
       '<div class="mbody"><p>' + m.brief + '</p>' +
       '<div class="objrow" style="margin-top:.5rem"><span class="dot"></span>목표 · ' + m.turns + '턴 버티기</div>' +
       '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>보너스 · ' + m.objective.text + '</div>' +
+      (m.alts && m.alts.length ? '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>지형 배치 ' + (E.layoutOf(run.seed, m) ? 'B' : 'A') + ' — 시드별로 달라집니다</div>' : '') +
+      (m.boss ? '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>보스 · HP 50% 이하에서 <b style="color:var(--red)">격노</b> (공격 범위 확대)</div>' : '') +
       (vv ? '<div class="variant"><span>돌발 변형</span><b>' + vv.name + '</b> · ' + vv.desc + '</div>' : '') +
       '<div class="enemy-preview">' + eps + '</div>' +
       '<div class="tipbox">' + m.tip + '</div></div>' +
@@ -3357,6 +3509,15 @@ window.SS = window.SS || {};
     var sec = D.SECTORS[st.sector];
     banner(sec.sub + ' · ' + st.mission.name, sec.name, 1500);
     SS.audio.play('start');
+    if (st.mission.boss) {
+      var bm = st.mission;
+      clearTimeout(banner._t);
+      banner('', '', 1);
+      setTimeout(function () { if (st || bm) showBossIntro(bm); }, 380);
+      setTimeout(function () {
+        banner(sec.sub + ' · ' + bm.name, sec.name, 1500);
+      }, 4200);
+    }
     if (!save.tutorialDone && missionId === 's1a') setTimeout(function () { showTutorial(0); }, 700);
     else { var first = E.allies(st)[0]; if (first) selectUnit(first.uid); }
   }
@@ -3544,7 +3705,7 @@ window.SS = window.SS || {};
       var tg = st.telegraphs.filter(function (t) { return t.uid === e.uid; })[0];
       return '<div class="trow">' +
         '<img src="' + SS.asset(d.art) + '" alt="">' +
-        '<div style="flex:1;min-width:0"><div class="tn">' + d.name + ' <span class="th">' + e.hp + '/' + e.maxHp + '</span></div>' +
+        '<div style="flex:1;min-width:0"><div class="tn">' + d.name + ' <span class="th">' + e.hp + '/' + e.maxHp + '</span>' + (e.enraged ? ' <span class="tt rage">격노</span>' : '') + '</div>' +
         '<div class="th">' + (tg ? d.threat : (d.shape === 'none' ? '소환 준비' : '이동 중')) + '</div></div>' +
         (tg ? '<span class="tt">' + tg.dmg + ' 피해</span>' : '') +
         '</div>';
@@ -3853,6 +4014,8 @@ window.SS = window.SS || {};
       R.sync();
       R.fx(ev);
       sfx(ev, 'enemy');
+      var enr = (ev || []).filter(function (e) { return e.type === 'enrage'; })[0];
+      if (enr) setTimeout(function () { banner(enr.name + ' 격노', '공격 패턴이 변했습니다', 1800); }, 360);
       setTimeout(function () {
         busy = false;
         if (st.phase === 'player') {
@@ -3913,6 +4076,28 @@ window.SS = window.SS || {};
     if (has('coreHit')) setTimeout(function () { SS.audio.play('core'); }, 160);
     if (has('block')) setTimeout(function () { SS.audio.play('block'); }, 200);
     if (has('spawn')) setTimeout(function () { SS.audio.play('spawn'); }, 200);
+    if (has('enrage')) setTimeout(function () { SS.audio.play('enrage'); }, 260);
+  }
+
+  function showBossIntro(mission) {
+    var el = $('bossIntro');
+    if (!el) return;
+    var boss = null;
+    (mission.enemies || []).forEach(function (e) {
+      var d = D.ENEMIES[e[0]];
+      if (d && d.boss && !boss) boss = d;
+    });
+    if (!boss) return;
+    $('biImg').src = SS.asset(boss.art);
+    $('biName').textContent = boss.name;
+    $('biThreat').textContent = boss.threat;
+    $('biHint').textContent = boss.enrageText ? 'HP 50% 이하 — 격노: ' + boss.enrageText : boss.tip;
+    el.classList.remove('hide');
+    void el.offsetWidth;
+    el.classList.add('show');
+    SS.audio.play('bossIn');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('show'); el.classList.add('hide'); }, 3600);
   }
 
   function banner(main, sub, ms) {
