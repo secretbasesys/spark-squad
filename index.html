@@ -335,8 +335,8 @@ img { -webkit-user-drag: none; }
 /* 예고선·오버레이 */
 #overlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
 #overlayTop { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; overflow: visible; }
-.tel { fill: rgba(255, 66, 52, .13); stroke: rgba(255, 96, 78, .78); stroke-width: 2; stroke-dasharray: 7 5; animation: telpulse 1.4s ease-in-out infinite; }
-.telArrow { fill: none; stroke: rgba(255, 140, 118, .85); stroke-width: 3; stroke-linecap: square; stroke-linejoin: miter; }
+.tel { fill: rgba(255, 66, 52, .08); stroke: rgba(255, 104, 84, .95); stroke-width: 2.5; stroke-dasharray: 8 6; animation: telpulse 1.4s ease-in-out infinite; }
+.telArrow { fill: none; stroke: rgba(255, 150, 128, .9); stroke-width: 2.6; stroke-linecap: square; stroke-linejoin: miter; }
 .telDmg { fill: #ffd9c8; font-size: 17px; font-weight: 900; font-family: var(--sans); text-anchor: middle; }
 .spawnRing { fill: rgba(255, 150, 50, .12); stroke: rgba(255, 170, 70, .85); stroke-width: 3; stroke-dasharray: 6 6; animation: spin 6s linear infinite; transform-origin: center; transform-box: fill-box; }
 .spawnT { fill: #ffcf8a; font-size: 26px; font-weight: 900; text-anchor: middle; opacity: .85; }
@@ -1242,7 +1242,7 @@ window.SS = window.SS || {};
       ],
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
-      enemies: [['thorn', 3, 1], ['needler', 5, 4], ['slammer', 0, 3], ['reaver', 5, 1], ['beam', 0, 1]],
+      enemies: [['thorn', 3, 1], ['needler', 5, 4], ['slammer', 0, 3], ['reaver', 5, 1]],
       objective: { kind: 'no_loss', need: 1, text: '파일럿 손실 없이 클리어' }
     },
     {
