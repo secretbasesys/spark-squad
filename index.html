@@ -908,6 +908,7 @@ img { -webkit-user-drag: none; }
     </div>
     <div class="t-foot">
       <button class="iconBtn" id="btn-codex">도감</button>
+      <button class="iconBtn" id="btn-stats">기록</button>
       <button class="iconBtn" id="btn-settings">설정</button>
       <span class="ver" id="verLine"></span>
     </div>
@@ -1039,7 +1040,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.3.0';
+  D.VERSION = '2.4.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1264,7 +1265,7 @@ window.SS = window.SS || {};
       bio: '균열 틈에 새끼를 친 작은 청소 로봇. 무리로 달려든다.'
     },
     turret: {
-      id: 'turret', name: '터릿', art: 'e_turret', hp: 6, move: 0, dmg: 1, armor: 1, shape: 'cross', len: 2,
+      id: 'turret', name: '터렛', art: 'e_turret', hp: 6, move: 0, dmg: 1, armor: 1, shape: 'cross', len: 2,
       ai: 'hold', range: '기관포', threat: '십자 2칸 기관포',
       tip: '장갑이 두껍고 움직이지 않습니다. 사거리 밖에서 밀거나 충돌 피해로 부수세요.',
       bio: '바닥에 볼트로 박힌 옛 방어 터릿. 사거리 안에서는 물러서지 않는다.'
@@ -1305,7 +1306,7 @@ window.SS = window.SS || {};
       enrage: { shape: 'cross', len: 3, dmg: 2, push: 1 },
       enrageText: '껍질이 갈라져 사방 3칸으로 뻗고, 코어를 물 때마다 체력을 회복합니다.',
       tip: '코어를 때리면 체력을 회복합니다. 예고선을 코어에서 떼어내고 측면을 노리세요.',
-      bio: '도시의 전력을 삼키려는 최종 방어기. 코어의 신호를 따라 움직인다.'
+      bio: '도시의 전력을 삼키려는 최종 방어기. 매 턴 전력을 빨아들이며 스스로를 수리한다.'
     }
   };
 
@@ -1328,7 +1329,7 @@ window.SS = window.SS || {};
     vane: { id: 'vane', name: '풍향계', icon: 'vane', desc: '밀려난 적이 이동한 칸마다 1 피해를 더 받습니다.', tone: 'cyan' },
     piston: { id: 'piston', name: '유압 피스톤', icon: 'piston', desc: '적이 충돌할 때 충돌 피해가 1 증가합니다.', tone: 'amber' },
     beacon: { id: 'beacon', name: '신호탑', icon: 'beacon', desc: '전투 시작 시 가장 가까운 적 1기를 2턴 고정합니다.', tone: 'violet' },
-    sapper: { id: 'sapper', name: '지뢰 설계도', icon: 'sapper', desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
+    sapper: { id: 'sapper', name: '폭발물 설계도', icon: 'sapper', desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
     battery: { id: 'battery', name: '예비 전지', icon: 'battery', desc: '기본 타격 피해가 1 증가합니다(충전 소모 없음).', tone: 'cyan' },
     warden: { id: 'warden', name: '수호 프로토콜', icon: 'warden', desc: '코어가 피해를 받을 때마다 가장 지친 파일럿을 1 회복합니다.', tone: 'green' },
     chill: { id: 'chill', name: '냉각 코어', icon: 'chill', desc: '적의 공격으로 아군이 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
@@ -1612,7 +1613,7 @@ window.SS = window.SS || {};
     },
     {
       id: 's3c', sector: 2, idx: 2, name: '서리 거인', turns: 6, boss: true,
-      brief: '코어 이터의 수호기, 서리 거인이 깨어났다. 마지막 6턴을 버티면 도시가 되살아난다.',
+      brief: '빙하 폐허의 주인이 길을 막아섰다. 서리 거인을 6턴 버티면 궤도 정거장으로 가는 길이 열린다.',
       tip: '부채꼴 3칸이 넓습니다. 거인을 옆으로 밀어 예고선을 허공으로 돌리세요.',
       map: [
         '..._..',
@@ -1677,7 +1678,7 @@ window.SS = window.SS || {};
     {
       id: 's4c', sector: 3, idx: 2, name: '코어 이터', turns: 7, boss: true,
       brief: '도시의 전력을 삼키던 코어 이터가 마지막 모습을 드러났다. 이것을 쓰러뜨리면 모든 코어가 깨어난다.',
-      tip: '코어를 물 때마다 체력을 회복합니다. 코어 앞을 비우고 예고선을 돌리세요.',
+      tip: '매 턴 전력을 흡수해 체력을 1 회복하고, 코어를 물면 그 피해만큼 더 회복합니다. 코어 앞을 비우고 예고선을 돌리세요.',
       floor: '=',
       map: [
         '=_.==_',
@@ -3755,7 +3756,7 @@ window.SS = window.SS || {};
 
   /* ---------------- 저장 ---------------- */
   function loadSave() {
-    var d = { sound: true, bgm: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0 };
+    var d = { sound: true, bgm: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0 };
     try {
       var s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
       for (var k in d) if (s[k] === undefined) s[k] = d[k];
@@ -3900,6 +3901,7 @@ window.SS = window.SS || {};
         });
     };
     $('btn-codex').onclick = function () { SS.audio.play('click'); showCodex(); };
+    $('btn-stats').onclick = function () { SS.audio.play('click'); showStats(); };
     $('btn-settings').onclick = function () { SS.audio.play('click'); showSettings(); };
     var dailyBtn = $('btn-daily');
     if (dailyBtn) {
@@ -4789,6 +4791,9 @@ window.SS = window.SS || {};
     run.stats.blockSpawn += st.stats.blockSpawn;
     run.stats.losses += st.stats.losses;
     run.stats.battles++;
+    save.lifeKills = (save.lifeKills || 0) + st.stats.kills;
+    save.lifeCollisions = (save.lifeCollisions || 0) + st.stats.collisions;
+    save.lifeHazards = (save.lifeHazards || 0) + st.stats.hazardKills;
     save.ach.first = save.ach.first || true;
     if (st.stats.turnCollisions >= 3) save.ach.combo3 = true;
     if (st.stats.blockSpawn >= 2) save.ach.block2 = true;
@@ -4796,7 +4801,7 @@ window.SS = window.SS || {};
     if (st.stats.hazardKills >= 5) save.ach.hazard5 = true;
     if (run.relics.length >= 4) save.ach.relic4 = true;
     if (run.relics.length >= 8) save.ach.relic8 = true;
-    if (st.stats.coreDamage === 0) { run.noCoreBattles = (run.noCoreBattles || 0) + 1; if (run.noCoreBattles >= 3) save.ach.noCore3 = true; }
+    if (st.stats.coreDamage === 0) { run.noCoreBattles = (run.noCoreBattles || 0) + 1; if (run.noCoreBattles >= 3) save.ach.noCore3 = true; if (m.boss) save.ach.flawless = true; }
     if (st.stats.hazardKills && run.stats.hazardKills >= 10) save.ach.hazard10 = true;
     if (st.flagBoom3) save.ach.boom3 = true;
     if ((run.upgradeCount || 0) >= 8) save.ach.upgrade8 = true;
@@ -5097,6 +5102,28 @@ window.SS = window.SS || {};
   }
 
   /* ---------------- 설정 ---------------- */
+  function showStats() {
+    var foeKeys = Object.keys(D.ENEMIES).filter(function (k) { return k !== 'mite'; });
+    var seenFoes = foeKeys.filter(function (k) { return save.seenEnemies[k]; }).length;
+    var seenRelics = Object.keys(D.RELICS).filter(function (k) { return save.seenRelics[k]; }).length;
+    var achOn = D.ACHIEVEMENTS.filter(function (a) { return save.ach[a.id]; }).length;
+    function row(k, v) { return '<div class="resline"><span>' + k + '</span><b>' + v + '</b></div>'; }
+    modal('<div class="mhead"><div><div class="mtitle"><small>RECORDS</small>기록</div></div><button class="iconBtn" data-x="close">✕</button></div>' +
+      '<div class="mbody">' +
+      row('완주', save.clears + '회') +
+      row('최고 섹터', (save.bestSector || 0) + ' / ' + D.SECTORS.length) +
+      row('위험도 해금', (save.ascUnlocked || 0) + ' / 5') +
+      row('누적 격파', (save.lifeKills || 0) + '기') +
+      row('누적 충돌', (save.lifeCollisions || 0) + '회') +
+      row('누적 지형 처치', (save.lifeHazards || 0) + '기') +
+      row('도전 최고', (save.dailyBest || 0) + '턴') +
+      row('무한 방어 최고', (save.endlessBest || 0) + '턴') +
+      row('적·보스 도감', seenFoes + ' / ' + foeKeys.length) +
+      row('유물 도감', seenRelics + ' / ' + Object.keys(D.RELICS).length) +
+      row('업적', achOn + ' / ' + D.ACHIEVEMENTS.length) +
+      '</div><div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>');
+  }
+
   function showSettings() {
     SS.audio.play('click');
     var box = modal('<div class="mhead"><div class="mtitle"><small>SETTINGS</small>설정</div><button class="iconBtn" data-x="close">✕</button></div>' +
