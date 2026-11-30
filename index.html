@@ -1020,7 +1020,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.0.0';
+  D.VERSION = '2.1.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1593,7 +1593,7 @@ window.SS = window.SS || {};
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
       enemies: [['frost', 3, 1], ['reaver', 0, 3], ['beam', 5, 3], ['shield', 2, 3], ['drone', 5, 0], ['reaver', 0, 4]],
-      objective: { kind: 'no_core_damage', need: 1, text: '코어 피해 0으로 클리어' },
+      objective: { kind: 'low_core_damage', need: 3, text: '코어 피해 3 이하로 클리어' },
       alts: [{
         map: [
           '.i..i.',
@@ -2689,7 +2689,7 @@ window.SS = window.SS || {};
     });
     st.warns = keepW;
 
-    // 웨이브 (오늘의 도전)
+    // 웨이브 (오늘의 도전 · 무한 방어)
     if (st.wave && st.turn % st.wave.every === 0) {
       var pool2 = st.wave.pool;
       var placed = 0;
@@ -2702,6 +2702,24 @@ window.SS = window.SS || {};
         var ne2 = spawnEnemy(st, typ, gx, gy);
         emit(st, { type: 'spawn', x: gx, y: gy, uid: ne2.uid, type: typ });
         placed++;
+      }
+    }
+    // 무한 방어: 주기적으로 보스 출현
+    if (st.wave && st.wave.bossEvery && st.turn % st.wave.bossEvery === 0) {
+      var bpool = ['thorn', 'forge', 'frost'];
+      var bt = bpool[Math.floor(st.turn / st.wave.bossEvery - 1) % bpool.length];
+      var bspot = null;
+      for (var by = 0; by < 2 && !bspot; by++) for (var bx = 0; bx < W; bx++) {
+        if (unitAt(st, bx, by) || isCoreAt(st, bx, by)) continue;
+        if (!D.TILES[tileAt(st, bx, by)].pass) continue;
+        bspot = { x: bx, y: by };
+        break;
+      }
+      if (bspot) {
+        var be = spawnEnemy(st, bt, bspot.x, bspot.y);
+        chooseTelegraph(st, be);
+        emit(st, { type: 'bossWave', x: bspot.x, y: bspot.y, uid: be.uid, name: D.ENEMIES[bt].name });
+        st.log.push({ turn: st.turn, text: '보스 출현 — ' + D.ENEMIES[bt].name });
       }
     }
 
@@ -2780,6 +2798,7 @@ window.SS = window.SS || {};
     if (o.kind === 'block_spawn') return st.stats.blockSpawn >= o.need;
     if (o.kind === 'hazard_kills') return st.stats.hazardKills >= o.need;
     if (o.kind === 'no_core_damage') return st.phase === 'win' && st.stats.coreDamage === 0;
+    if (o.kind === 'low_core_damage') return st.phase === 'win' && st.stats.coreDamage <= (o.need || 3);
     if (o.kind === 'no_loss') return st.phase === 'win' && st.stats.losses === 0;
     return false;
   }
@@ -4057,6 +4076,7 @@ window.SS = window.SS || {};
     if (o.kind === 'block_spawn') return { text: '소환 저지 ' + st.stats.blockSpawn + '/' + o.need + '회', done: done, broken: false };
     if (o.kind === 'hazard_kills') return { text: '지형 처치 ' + st.stats.hazardKills + '/' + o.need + '기', done: done, broken: false };
     if (o.kind === 'no_core_damage') return { text: st.stats.coreDamage === 0 ? '코어 피해 0 유지' : '코어 피해 ' + st.stats.coreDamage + ' — 실패', done: done, broken: st.stats.coreDamage > 0 };
+    if (o.kind === 'low_core_damage') return { text: '코어 피해 ' + st.stats.coreDamage + '/' + (o.need || 3) + ' 허용', done: done, broken: st.stats.coreDamage > (o.need || 3) };
     if (o.kind === 'no_loss') return { text: st.stats.losses === 0 ? '파일럿 손실 0 유지' : '손실 ' + st.stats.losses + '기 — 실패', done: done, broken: st.stats.losses > 0 };
     return { text: o.text, done: done, broken: false };
   }
@@ -4114,6 +4134,21 @@ window.SS = window.SS || {};
   }
 
   var TIPI = 0;
+  var ACHNAME = {};
+  D.ACHIEVEMENTS.forEach(function (a) { ACHNAME[a.id] = a.name; });
+  function achSnapshot() {
+    var o = {};
+    Object.keys(save.ach).forEach(function (k) { o[k] = true; });
+    return o;
+  }
+  function toastAch(before) {
+    var newly = Object.keys(save.ach).filter(function (k) { return save.ach[k] && !before[k]; });
+    if (!newly.length) return;
+    var names = newly.map(function (k) { return ACHNAME[k] || k; });
+    setTimeout(function () { flash('업적 달성 — ' + names.join(' · ')); }, 900);
+    SS.audio.play('coin');
+  }
+
   function renderTip() {
     var el = $('tipLine');
     if (!el) return;
@@ -4494,6 +4529,12 @@ window.SS = window.SS || {};
         banner(enr.name + ' 격노', '공격 패턴이 변했습니다', 1800);
         SS.audio.music('boss', { rate: 1.12, restart: true });
       }, 360);
+      var bw = (ev || []).filter(function (e) { return e.type === 'bossWave'; })[0];
+      if (bw) setTimeout(function () {
+        banner('보스 출현', bw.name + ' — 무한 방어', 1800);
+        SS.audio.play('bossIn');
+        SS.audio.music('boss', { rate: 1, restart: true });
+      }, 500);
       setTimeout(function () {
         busy = false;
         if (st.phase === 'player') {
@@ -4601,6 +4642,7 @@ window.SS = window.SS || {};
   /* ---------------- 결과 ---------------- */
   function winBattle() {
     if (run.daily) { run.gridPower = st.gridPower; dailyOver(true); return; }
+    var achBefore = achSnapshot();
     var m = st.mission;
     var obj = E.checkObjective(st);
     run.gridPower = Math.min(run.maxGridPower + 2, st.gridPower + (obj && (run.ascension || 0) < 5 ? 1 : 0));
@@ -4635,6 +4677,7 @@ window.SS = window.SS || {};
     if (save.clears >= 2) save.ach.clear2 = true;
     if (run.sector + 1 > save.bestSector) save.bestSector = run.sector + 1;
     persist();
+    toastAch(achBefore);
     SS.audio.play('win');
     SS.audio.music('victory');
     banner('전투 승리', obj ? '보너스 목표 달성' : '방어 성공', 1100);
@@ -4714,8 +4757,13 @@ window.SS = window.SS || {};
     }
     if (o.kind === 'relic') {
       var r = D.RELICS[o.id];
+      var setLine = Object.keys(D.RELIC_SETS).filter(function (k) { return D.RELIC_SETS[k].ids.indexOf(o.id) >= 0; }).map(function (k) {
+        var s = D.RELIC_SETS[k];
+        var n = run.relics.filter(function (id) { return s.ids.indexOf(id) >= 0; }).length;
+        return '<div class="rd" style="color:' + (n + 1 >= s.need ? 'var(--green)' : 'var(--muted)') + '">' + s.name + ' ' + n + ' → ' + (n + 1) + '/' + s.need + (n + 1 >= s.need ? ' · 활성!' : '') + '</div>';
+      }).join('');
       return '<span class="ic">' + iconRelic() + '</span><span style="flex:1"><span class="rk">유물' + (o.bonus ? ' · 보너스' : '') + '</span>' +
-        '<div class="rn">' + r.name + '</div><div class="rd">' + r.desc + '</div></span>';
+        '<div class="rn">' + r.name + '</div><div class="rd">' + r.desc + '</div>' + setLine + '</span>';
     }
     return '<span class="ic">' + iconCore() + '</span><span style="flex:1"><span class="rk">보급</span>' +
       '<div class="rn">코어 수리</div><div class="rd">방어막을 ' + o.amount + ' 회복합니다.</div></span>';
@@ -4883,7 +4931,9 @@ window.SS = window.SS || {};
           s.ids.map(function (id) { return D.RELICS[id].name; }).join(' · ') + '</div></div></div>';
       }).join('') + '</div>';
     } else {
-      body = D.ACHIEVEMENTS.map(function (a) {
+      body = '<div class="tipbox" style="margin-top:0;margin-bottom:.55rem">위험도 해금 <b>' + (save.ascUnlocked || 0) + ' / 5</b><br>' +
+        D.ASC.filter(function (a) { return a.lv > 0; }).map(function (a) { return a.lv + ' — ' + a.desc; }).join('<br>') + '</div>' +
+        D.ACHIEVEMENTS.map(function (a) {
         var on = save.ach[a.id];
         return '<div class="ach' + (on ? ' on' : '') + '"><div style="flex:1"><div class="an">' + a.name + '</div><div class="ad">' + a.desc + '</div></div>' +
           '<span style="font-size:.62rem;font-weight:800;color:' + (on ? 'var(--green)' : 'var(--muted)') + '">' + (on ? '달성' : '미달성') + '</span></div>';
@@ -4992,7 +5042,7 @@ window.SS = window.SS || {};
     };
     st = E.newBattle(run, mid);
     st.wave = isEndless
-      ? { every: 2, count: 3, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'welder', 'beam', 'shield', 'sniper', 'swarmer', 'turret', 'leech'] }
+      ? { every: 2, count: 3, bossEvery: 8, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'welder', 'beam', 'shield', 'sniper', 'swarmer', 'turret', 'leech'] }
       : { every: 3, count: 2, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'swarmer', 'sniper'] };
     show('scr-battle');
     mountBattle();
@@ -5005,6 +5055,7 @@ window.SS = window.SS || {};
   function dailyOver(win) {
     clearRunSave();
     SS.audio.stopMusic();
+    var achBefore = achSnapshot();
     var isEndless = !!run.endless;
     var survived = Math.min(st.turns, st.turn - 1 + (win ? 1 : 0));
     if (win) survived = st.turns;
@@ -5018,6 +5069,7 @@ window.SS = window.SS || {};
       if (win) save.ach.daily10 = true;
     }
     persist();
+    toastAch(achBefore);
     var best = (isEndless ? save.endlessBest : save.dailyBest) || survived;
     setTimeout(function () {
       modal('<div class="big-res ' + (win ? 'win' : 'lose') + '"><div class="bt">' + (isEndless ? '방어 종료' : win ? '도전 완주' : '도전 종료') + '</div>' +
