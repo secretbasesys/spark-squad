@@ -430,6 +430,7 @@
     opts = opts || {};
     if (!target || !target.alive) return;
     var dmg = amount;
+    if (target.side === 'enemy' && hasRelic(st, 'coilcore') && tileAt(st, target.x, target.y) === 'c') dmg += 1;
     if (target.armor && !opts.ignoreArmor) dmg = Math.max(1, dmg - target.armor);
     target.hp -= dmg;
     emit(st, { type: 'hit', uid: target.uid, x: target.x, y: target.y, dmg: dmg, hp: Math.max(0, target.hp), side: target.side });
@@ -597,6 +598,10 @@
           dealDamage(st, u, hz === 'lava' ? 4 : 3, { ignoreArmor: true, cause: 'hazard' });
           return;
         }
+        if (hz === 'steam') {
+          dealDamage(st, u, 2, { ignoreArmor: true, cause: 'hazard' });
+          return;
+        }
         if (hz === 'lava') {
           var ld = lavaDmg(st, u);
           if (ld === 0) { u.x = nx; u.y = ny; emit(st, { type: 'push', uid: u.uid, x: nx, y: ny }); continue; }
@@ -653,6 +658,7 @@
       if (hz) {
         emit(st, { type: 'hazard', x: nx, y: ny, kind: hz, uid: u.uid });
         if (u.boss) { dealDamage(st, u, hz === 'lava' ? 4 : 3, { ignoreArmor: true, cause: 'hazard' }); return; }
+        if (hz === 'steam') { dealDamage(st, u, 2, { ignoreArmor: true, cause: 'hazard' }); return; }
         if (hz === 'lava') {
           var ld2 = lavaDmg(st, u);
           if (ld2 === 0) { u.x = nx; u.y = ny; emit(st, { type: 'pull', uid: u.uid, x: nx, y: ny }); continue; }
@@ -833,6 +839,8 @@
     } else if (sk.kind === 'chain') {
       // 사슬: 대상 → 가까운 적 순으로 번개가 넘어간다. 각 지점에서 1칸 밀치기.
       var links = sk.links || 2;
+      if (tileAt(st, tunit.x, tunit.y) === 'c' && hasRelic(st, 'conduit')) links += 1;
+      if (hasSet(st, 'conduct')) links += 1;
       var seq = [tunit], seenU = {};
       seenU[tunit.uid] = 1;
       emit(st, { type: 'chain', x: u.x, y: u.y, x2: tunit.x, y2: tunit.y, skill: sid });
@@ -854,7 +862,9 @@
       }
       seq.forEach(function (t, ti) {
         var dmg0 = sk.dmg - (ti > 0 ? 1 : 0);
+        if (hasSet(st, 'conduct')) dmg0 += 1;
         dealDamage(st, t, atkDmg(st, u, Math.max(1, dmg0)), { cause: 'attack' });
+        if (t.alive && hasRelic(st, 'grounding')) { t.pin = Math.max(t.pin || 0, 1); emit(st, { type: 'lock', x: t.x, y: t.y, uid: t.uid }); }
         if (t.alive) {
           var from = ti === 0 ? u : seq[ti - 1];
           pushChain(st, t, dirTo(from, t), sk.push + pushBonus);

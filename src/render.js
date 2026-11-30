@@ -38,6 +38,7 @@
     if (c === '_') cls += ' chasm';
     if (c === '*') cls += ' crackt';
     if (c === 'i') cls += ' icet';
+    if (c === 'c') cls += ' conduct';
     return cls;
   }
 

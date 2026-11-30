@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.1.0';
+  D.VERSION = '3.2.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -21,7 +21,9 @@ window.SS = window.SS || {};
     '~': { name: '냉각수', short: '물', tex: 't_water', pass: false, hazard: 'water' },
     '^': { name: '용암', short: '용암', tex: 't_lava', pass: false, hazard: 'lava' },
     '_': { name: '지반 균열', short: '균열', tex: 't_chasm', pass: false, hazard: 'chasm' },
-    '*': { name: '소환 균열', short: '소환진', tex: 't_crack', pass: true, tag: 'crack' }
+    '*': { name: '소환 균열', short: '소환진', tex: 't_crack', pass: true, tag: 'crack' },
+    'c': { name: '전도성 판', short: '전도판', tex: 't_conduit', pass: true, tag: 'conduit' },
+    's': { name: '증기 구덩이', short: '증기', tex: 't_steam', pass: false, hazard: 'steam' }
   };
 
   /* ---------------- 파일럿 ---------------- */
@@ -367,7 +369,10 @@ window.SS = window.SS || {};
     cinder: { id: 'cinder', name: '잿더미 촉매', icon: 'cinder', tier: 2, desc: '불타는 칸 위의 적이 불길 피해를 1 더 받고, 불길이 1턴 더 지속됩니다.', tone: 'amber' },
     sledge: { id: 'sledge', name: '충격 분쇄기', icon: 'sledge', tier: 3, desc: '적을 벽으로 밀어 충돌시키면 그 벽(잔해)이 무너져 통로가 열립니다.', tone: 'violet' },
     gyro: { id: 'gyro', name: '자이로 안정기', icon: 'gyro', tier: 2, desc: '아군이 적에게 밀려날 때 1칸만 밀립니다.', tone: 'cyan' },
-    overdrive: { id: 'overdrive', name: '과압 밸브', icon: 'overdrive', tier: 3, desc: '체력 3 이하인 파일럿의 모든 공격 피해가 1 증가합니다.', tone: 'amber' }
+    overdrive: { id: 'overdrive', name: '과압 밸브', icon: 'overdrive', tier: 3, desc: '체력 3 이하인 파일럿의 모든 공격 피해가 1 증가합니다.', tone: 'amber' },
+    conduit: { id: 'conduit', name: '전도 코일', icon: 'conduit', tier: 2, desc: '전도성 판 위의 적을 연쇄 번개로 맞히면 연쇄가 1기 더 이어집니다.', tone: 'cyan' },
+    grounding: { id: 'grounding', name: '접지봉', icon: 'grounding', tier: 2, desc: '연쇄 번개에 맞은 적을 1턴 고정합니다.', tone: 'violet' },
+    coilcore: { id: 'coilcore', name: '과전류 코어', icon: 'coilcore', tier: 3, desc: '전도성 판 위의 적이 받는 모든 피해가 1 증가합니다.', tone: 'cyan' }
   };
 
   D.RELIC_TIER_PRICE = { 1: 20, 2: 28, 3: 38 };
@@ -403,6 +408,12 @@ window.SS = window.SS || {};
       ids: ['magboots', 'scout', 'gyro'],
       desc: '기동 계열 유물 3종 보유 — 모든 파일럿 이동력 +1',
       tag: '이동력 +1'
+    },
+    conduct: {
+      id: 'conduct', name: '전도 세트', need: 3, tone: 'cyan',
+      ids: ['conduit', 'grounding', 'coilcore'],
+      desc: '전도 계열 유물 3종 보유 — 연쇄 번개가 1기 더 이어지고 감전 피해 +1',
+      tag: '연쇄 +1 · 감전 +1'
     }
   };
 
@@ -912,9 +923,9 @@ window.SS = window.SS || {};
       brief: '궤도 잔해가 뚫고 내려온 지하 발전로다. 물에 잠긴 수문이 열리고, 매연이 길을 막아선다.',
       tip: '물은 밀려나면 즉시 침몰입니다. 매연수는 부채꼴로 쏘니 옆으로 퍼지세요.',
       map: [
-        '......',
+        '..c...',
         '.~~#..',
-        '..#...',
+        '..#..c',
         '......',
         '.=..=.',
         '..C...'
@@ -925,8 +936,8 @@ window.SS = window.SS || {};
       objective: { kind: 'collisions', need: 1, text: '충돌 1회 일으키기' },
       alts: [{
         map: [
-          '......',
-          '.#~~..',
+          '...c..',
+          '.#~~.c',
           '...#..',
           '......',
           '.=..=.',
@@ -941,22 +952,22 @@ window.SS = window.SS || {};
       tip: '소환 균열(*) 위에 올라서면 소환이 막힙니다. 수문장은 사방을 때리니 인접을 피하세요.',
       map: [
         '.#..#.',
-        '.._...',
+        '.._..s',
         '.=..=.',
-        '...#..',
+        '...#s.',
         '..*...',
         '..C...'
       ],
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4]],
-      enemies: [['shard', 5, 0], ['warden', 3, 1], ['stalker', 0, 2], ['smog', 4, 3], ['spawner', 1, 1], ['shard', 5, 3]],
+      enemies: [['shard', 5, 0], ['warden', 3, 1], ['stalker', 0, 2], ['smog', 4, 4], ['spawner', 1, 1], ['shard', 5, 3]],
       objective: { kind: 'block_spawn', need: 1, text: '소환 1회 저지하기' },
       alts: [{
         map: [
           '..#..#',
-          '.._...',
+          '.._..s',
           '.=..=.',
-          '.#....',
+          '.#..s.',
           '...*..',
           '..C...'
         ],
@@ -970,9 +981,9 @@ window.SS = window.SS || {};
       floor: '=',
       map: [
         '==..==',
-        '.~..#.',
+        '.~.c#.',
         '......',
-        '..#...',
+        '..#c..',
         '.~..~.',
         '==C==='
       ],
@@ -983,9 +994,9 @@ window.SS = window.SS || {};
       alts: [{
         map: [
           '==..==',
-          '..#~..',
+          '..#~c.',
           '......',
-          '...#..',
+          '...#.c',
           '.~..~.',
           '==C==='
         ],
@@ -1062,6 +1073,8 @@ window.SS = window.SS || {};
     '되돌리기는 무제한입니다. 마음껏 실험하고 최선의 수를 찾으세요.',
     '작전 지도에서는 매 단계마다 경로를 고릅니다. 정예전은 위험하지만 스크랩과 유물이 두둑합니다.',
     '스크랩 상점과 정비소는 전투 없이 지나가는 노드입니다. 모은 스크랩으로 유물·수리·강화를 사세요.',
-    '불길은 지나갈 수 없는 지형입니다. 블레이즈로 적의 퇴로를 태워 가두세요.'
+    '불길은 지나갈 수 없는 지형입니다. 블레이즈로 적의 퇴로를 태워 가두세요.',
+    '전도성 판 위의 적은 감전에 취약합니다. 연쇄 번개로 판 위로 몰아넣으세요.',
+    '증기 구덩이는 밀려나면 2 피해만 입고 멈춥니다. 물·균열처럼 즉사하지는 않습니다.'
   ];
 })();
