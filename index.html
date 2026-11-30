@@ -834,6 +834,16 @@ img { -webkit-user-drag: none; }
 }
 
 /* 분대 편성 */
+.asc-row { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+.asc-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.asc-desc { font-size: .64rem; color: var(--muted); font-weight: 700; }
+.asc-chips { display: flex; gap: .3rem; margin-top: .35rem; }
+.asc-chip {
+  flex: 1; padding: .38rem 0; font-family: var(--sans); font-size: .78rem; font-weight: 900;
+  background: #101d33; color: var(--ink2); border: 2px solid var(--line); border-radius: 3px; cursor: pointer;
+}
+.asc-chip.on { background: #2b2010; border-color: var(--amber); color: var(--amber2); box-shadow: 0 0 12px rgba(242,178,63,.25); }
+.asc-chip.locked { opacity: .4; cursor: default; }
 .roster { display: grid; grid-template-columns: 1fr; gap: .45rem; margin-top: .5rem; }
 .pick {
   position: relative; display: flex; gap: .55rem; align-items: center; padding: .5rem .55rem;
@@ -1010,7 +1020,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '1.13.0';
+  D.VERSION = '1.14.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1222,6 +1232,30 @@ window.SS = window.SS || {};
       tip: '한 번만 공격하고 스스로 폭발합니다. 접근 전에 밀어내거나 미리 부수세요.',
       bio: '불안정한 동력핵을 안은 폐품 드론. 목표에 닿으면 스스로 터진다.'
     },
+    sniper: {
+      id: 'sniper', name: '스나이퍼', art: 'e_sniper', hp: 2, move: 0, dmg: 2, shape: 'line', len: 5,
+      ai: 'hold', range: '저격', threat: '일직선 5칸 저격',
+      tip: '자리를 지키며 다섯 칸을 꿠뚫습니다. 벽 뒤로 숨거나 밀어서 각도를 흘트리세요.',
+      bio: '무너진 송전탑 위에 앉은 사격형 폐품. 한 발이 무겁다.'
+    },
+    swarmer: {
+      id: 'swarmer', name: '스워머', art: 'e_swarmer', hp: 1, move: 3, dmg: 1, shape: 'burst', len: 1,
+      ai: 'advance', range: '무리', threat: '사방 1칸 물어보기',
+      tip: '세 칸을 달려와 사방을 문습니다. 한 방이면 부숴지므로 먼저 처리하세요.',
+      bio: '균열 틈에 새끼를 친 작은 청소 로봇. 무리로 달려든다.'
+    },
+    turret: {
+      id: 'turret', name: '터릿', art: 'e_turret', hp: 6, move: 0, dmg: 1, armor: 1, shape: 'cross', len: 2,
+      ai: 'hold', range: '기관포', threat: '십자 2칸 기관포',
+      tip: '장갑이 두껍고 움직이지 않습니다. 사거리 밖에서 밀거나 충돌 피해로 부수세요.',
+      bio: '바닥에 볼트로 박힌 옛 방어 터릿. 사거리 안에서는 물러서지 않는다.'
+    },
+    leech: {
+      id: 'leech', name: '리처', art: 'e_leech', hp: 3, move: 2, dmg: 1, shape: 'line', len: 2,
+      ai: 'kite', range: '흡수', threat: '거리를 벌리며 2칸 흡수 사격',
+      tip: '가까이 다가가면 물러납니다. 코너로 몰거나 끌어오세요.',
+      bio: '전력선을 빨아먹는 기생 기계. 위험하면 미끄러지듯 빠져나간다.'
+    },
     thorn: {
       id: 'thorn', name: '가시 군주', art: 'b_thorn', boss: true, hp: 12, move: 1, dmg: 1,
       shape: 'cross', len: 2, ai: 'advance', range: '덩굴', threat: '십자 2칸 덩굴 + 소환 균열',
@@ -1362,7 +1396,7 @@ window.SS = window.SS || {};
       ],
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 0, 4]],
-      enemies: [['needler', 5, 0], ['charger', 3, 1], ['slammer', 0, 2], ['spawner', 4, 2], ['needler', 0, 0], ['charger', 5, 3]],
+      enemies: [['needler', 5, 0], ['charger', 3, 1], ['slammer', 0, 2], ['spawner', 4, 2], ['needler', 0, 0], ['swarmer', 5, 3]],
       objective: { kind: 'block_spawn', need: 1, text: '소환 1회 저지하기' },
       alts: [{
         map: [
@@ -1429,7 +1463,7 @@ window.SS = window.SS || {};
           '.#..=.',
           '..C...'
         ],
-        enemies: [['welder', 4, 1], ['beam', 1, 2], ['slammer', 4, 4], ['needler', 5, 0], ['welder', 0, 4], ['buster', 3, 1]]
+        enemies: [['welder', 4, 1], ['beam', 1, 2], ['slammer', 4, 4], ['needler', 5, 0], ['welder', 0, 4], ['buster', 3, 1], ['sniper', 2, 0]]
       }]
     },
     {
@@ -1457,7 +1491,7 @@ window.SS = window.SS || {};
           '.=..=.',
           '..C...'
         ],
-        enemies: [['spawner', 1, 0], ['spawner', 4, 0], ['beam', 2, 2], ['charger', 5, 2], ['welder', 0, 3], ['buster', 3, 0]]
+        enemies: [['spawner', 1, 0], ['spawner', 4, 0], ['beam', 2, 2], ['charger', 5, 2], ['welder', 0, 3], ['buster', 3, 0], ['sniper', 0, 1]]
       }]
     },
     {
@@ -1474,7 +1508,7 @@ window.SS = window.SS || {};
       ],
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 2, 4], ['nova', 4, 4]],
-      enemies: [['forge', 2, 1], ['welder', 0, 4], ['beam', 5, 2], ['slammer', 4, 3]],
+      enemies: [['forge', 2, 1], ['turret', 0, 4], ['beam', 5, 2], ['slammer', 4, 3]],
       objective: { kind: 'hazard_kills', need: 1, text: '지형으로 적 1기 처치' },
       alts: [{
         map: [
@@ -1502,7 +1536,7 @@ window.SS = window.SS || {};
       ],
       core: [2, 5],
       squad: [['ram', 1, 5], ['hook', 4, 5], ['swap', 1, 4], ['nova', 4, 4]],
-      enemies: [['reaver', 4, 1], ['drone', 0, 2], ['shield', 5, 4], ['needler', 3, 0], ['reaver', 0, 3], ['buster', 5, 0]],
+      enemies: [['reaver', 4, 1], ['leech', 0, 2], ['shield', 5, 4], ['needler', 3, 0], ['reaver', 0, 3], ['buster', 5, 0]],
       objective: { kind: 'no_loss', need: 1, text: '파일럿 손실 없이 클리어' },
       alts: [{
         map: [
@@ -1541,7 +1575,7 @@ window.SS = window.SS || {};
           '.=..=.',
           '..C...'
         ],
-        enemies: [['shield', 2, 1], ['reaver', 4, 3], ['drone', 4, 0], ['needler', 5, 4], ['spawner', 3, 1], ['shield', 0, 2], ['buster', 3, 3]]
+        enemies: [['shield', 2, 1], ['reaver', 4, 3], ['drone', 4, 0], ['needler', 5, 4], ['spawner', 3, 1], ['shield', 0, 2], ['buster', 3, 3], ['turret', 0, 3]]
       }]
     },
     {
@@ -1569,7 +1603,7 @@ window.SS = window.SS || {};
           '.=..=.',
           '..C...'
         ],
-        enemies: [['frost', 3, 0], ['reaver', 0, 3], ['beam', 4, 3], ['shield', 2, 2], ['drone', 5, 0], ['reaver', 0, 4]]
+        enemies: [['frost', 3, 0], ['reaver', 0, 3], ['beam', 4, 3], ['shield', 2, 2], ['drone', 5, 0], ['reaver', 0, 4], ['swarmer', 3, 2]]
       }]
     }
   ];
@@ -1593,6 +1627,16 @@ window.SS = window.SS || {};
     { id: 'relic8', name: '유물 수집가', desc: '유물 8종을 보유한 채 전투를 마쳤습니다.' },
     { id: 'clear2', name: '두 번째 재가동', desc: '작전을 두 번 완주했습니다.' },
     { id: 'endless15', name: '끝없는 방어', desc: '무한 방어에서 15턴을 버텼습니다.' }
+  ];
+
+  /* ---------------- 위험도(상승) ---------------- */
+  D.ASC = [
+    { lv: 0, name: '표준', desc: '기본 난이도. 처음이라면 여기서 시작하세요.' },
+    { lv: 1, name: '위험도 1', desc: '모든 적의 체력 +1' },
+    { lv: 2, name: '위험도 2', desc: '시작·최대 코어 방어막 -2' },
+    { lv: 3, name: '위험도 3', desc: '적 예고선 피해 +1' },
+    { lv: 4, name: '위험도 4', desc: '임무마다 적 1기 추가 배치' },
+    { lv: 5, name: '위험도 5', desc: '보스 체력 +3, 보너스 목표 방어막 회복 없음' }
   ];
 
   /* ---------------- 설정 ---------------- */
@@ -1707,9 +1751,9 @@ window.SS = window.SS || {};
     free.sort(function () { return rnd() - 0.5; });
     if (v.id === 'reinforce' && free.length) {
       var p = free[0];
-      var pool = st.sector === 0 ? ['needler', 'charger', 'slammer', 'buster']
-        : st.sector === 1 ? ['welder', 'beam', 'slammer', 'buster', 'charger']
-          : ['reaver', 'drone', 'shield', 'buster'];
+      var pool = st.sector === 0 ? ['needler', 'charger', 'slammer', 'buster', 'swarmer']
+        : st.sector === 1 ? ['welder', 'beam', 'slammer', 'buster', 'charger', 'sniper', 'turret']
+          : ['reaver', 'drone', 'shield', 'buster', 'leech', 'swarmer'];
       var typ = pool[Math.floor(rnd() * pool.length) % pool.length];
       var ne = spawnEnemy(st, typ, p.x, p.y);
       chooseTelegraph(st, ne);
@@ -1769,6 +1813,8 @@ window.SS = window.SS || {};
       ended: null,
       banner: null
     };
+    st.ascension = run.ascension || 0;
+    st.ascDmg = st.ascension >= 3 ? 1 : 0;
     // 지형 소환 균열 -> 스폰 예약, 배럴 -> 설치물
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       if (st.map[y][x] === '*') st.spawns.push({ x: x, y: y, timer: 3, kind: 'mite' });
@@ -1848,6 +1894,32 @@ window.SS = window.SS || {};
     }
     var v = variantOf(run.seed, m.id, !!m.boss);
     if (v && !opts.noVariant) applyVariant(st, v);
+    // 상승 위험도
+    var asc = run.ascension || 0;
+    if (asc >= 1) {
+      foes(st).forEach(function (u) { u.maxHp += 1; u.hp += 1; });
+    }
+    if (asc >= 5) {
+      foes(st).forEach(function (u) { if (u.boss) { u.maxHp += 3; u.hp += 3; } });
+    }
+    if (asc >= 4) {
+      var rndA = mulberry32((st.rng + 7171) | 0), freeA = [];
+      for (var ay = 0; ay < H; ay++) for (var ax = 0; ax < W; ax++) {
+        if (!D.TILES[tileAt(st, ax, ay)].pass) continue;
+        if (unitAt(st, ax, ay) || isCoreAt(st, ax, ay)) continue;
+        if (Math.abs(ax - st.core.x) + Math.abs(ay - st.core.y) < 2) continue;
+        freeA.push({ x: ax, y: ay });
+      }
+      freeA.sort(function () { return rndA() - 0.5; });
+      if (freeA.length) {
+        var poolA = st.sector === 0 ? ['needler', 'charger', 'swarmer']
+          : st.sector === 1 ? ['welder', 'sniper', 'slammer'] : ['reaver', 'leech', 'drone'];
+        var typA = poolA[Math.floor(rndA() * poolA.length) % poolA.length];
+        var extra = spawnEnemy(st, typA, freeA[0].x, freeA[0].y);
+        chooseTelegraph(st, extra);
+        st.log.push({ turn: 1, text: '위험도 4 — 적 1기 추가 (' + D.ENEMIES[typA].name + ')' });
+      }
+    }
     st.log.push({ turn: 1, text: '전투 개시 — ' + st.turns + '턴을 버티세요.' });
     if (st.modNote) st.log.push({ turn: 1, text: '변형: ' + st.modNote });
     st.log.push({ turn: 1, text: '적 ' + foes(st).length + '기 접근 — 예고선을 확인하세요' });
@@ -2428,7 +2500,7 @@ window.SS = window.SS || {};
         if (st.phase === 'enemy') st.enrageBanner = d.name;
       }
     }
-    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg, push: base.push || 0, dir: 2 };
+    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg + (st.ascDmg || 0), push: base.push || 0, dir: 2 };
     if (e.enraged) tg.enraged = true;
     var best = nearestTarget(st, e);
     if (base.shape === 'line' && !canHit(st, e, tg, best)) best = nearestAlly(st, e) || best;
@@ -3698,6 +3770,8 @@ window.SS = window.SS || {};
   function showRoster() {
     var picked = ['ram', 'hook', 'swap'];
     var keys = ['ram', 'hook', 'swap', 'pin', 'nova', 'volt'];
+    var pickedAsc = 0;
+    var ascMax = Math.min(5, save.ascUnlocked || 0);
     function cardHtml(k) {
       var p = D.PILOTS[k], on = picked.indexOf(k) >= 0;
       return '<button class="pick' + (on ? ' on' : '') + '" data-p="' + k + '">' +
@@ -3713,16 +3787,41 @@ window.SS = window.SS || {};
         el.classList.toggle('on', on);
         el.querySelector('.pk-chk').textContent = on ? '✓' : '';
       });
+      $('mbox').querySelectorAll('.asc-chip').forEach(function (el) {
+        el.classList.toggle('on', +el.dataset.asc === pickedAsc);
+      });
+      var ascDesc = $('mbox').querySelector('#ascDesc');
+      if (ascDesc) {
+        var parts = [];
+        for (var ai = 1; ai <= pickedAsc; ai++) if (D.ASC[ai]) parts.push(D.ASC[ai].desc);
+        ascDesc.textContent = parts.length ? '누적 — ' + parts.join(' · ') : D.ASC[0].desc;
+      }
       var go = $('mbox').querySelector('#btn-launch');
       go.disabled = picked.length !== 3;
       go.textContent = picked.length === 3 ? '출격' : picked.length + ' / 3기 선택';
+    }
+    function ascHtml() {
+      return '<div class="asc-row"><div class="asc-head"><span class="h">위험도</span><span class="asc-desc" id="ascDesc"></span></div>' +
+        '<div class="asc-chips">' + D.ASC.map(function (a) {
+          var lock = a.lv > ascMax;
+          return '<button class="asc-chip' + (lock ? ' locked' : '') + '" data-asc="' + a.lv + '"' + (lock ? ' disabled' : '') + '>' + (lock ? '🔒 ' : '') + a.lv + '</button>';
+        }).join('') + '</div></div>';
     }
     var box = modal('<div class="mhead"><div><div class="mtitle"><small>SQUAD</small>분대 편성</div></div>' +
       '<button class="iconBtn" data-x="close">✕</button></div>' +
       '<div class="mbody"><p><b>6기 중 3기</b>를 골라 출격하세요. 1섹터를 돌파하면 <b>노바</b>가 합류합니다(이미 편성했다면 합류하지 않음).</p>' +
       '<div class="roster">' + keys.map(cardHtml).join('') + '</div>' +
+      ascHtml() +
       '<div class="tipbox">' + D.TIPS[0] + '</div></div>' +
       '<div class="mfoot"><button class="btn ghost" data-x="close">취소</button><button class="btn primary" id="btn-launch">출격</button></div>');
+    box.querySelectorAll('.asc-chip').forEach(function (el) {
+      el.addEventListener('click', function () {
+        if (el.disabled) return;
+        pickedAsc = +el.dataset.asc;
+        SS.audio.play('select');
+        refresh();
+      });
+    });
     box.querySelectorAll('.pick').forEach(function (el) {
       el.addEventListener('click', function () {
         var k = el.dataset.p, i = picked.indexOf(k);
@@ -3736,17 +3835,19 @@ window.SS = window.SS || {};
     box.querySelector('#btn-launch').addEventListener('click', function () {
       if (picked.length !== 3) return;
       closeModal();
-      newRun(picked.slice());
+      newRun(picked.slice(), pickedAsc);
     });
     refresh();
   }
 
-  function newRun(picked) {
+  function newRun(picked, ascension) {
     clearRunSave();
+    var asc = ascension || 0;
     run = {
       seed: (Date.now() % 900000) + 1000,
       sector: 0, node: 0,
-      gridPower: 10, maxGridPower: 12,
+      gridPower: 10 - (asc >= 2 ? 2 : 0), maxGridPower: 12 - (asc >= 2 ? 2 : 0),
+      ascension: asc,
       relics: [], upgrades: {},
       squad: (picked && picked.length ? picked.slice() : ['ram', 'hook', 'swap']),
       cleared: [], history: [],
@@ -3789,7 +3890,7 @@ window.SS = window.SS || {};
     $('mapCore').innerHTML = pills;
     $('mapCoreN').textContent = run.gridPower + '/' + run.maxGridPower;
     var sum = $('mapSummary');
-    if (sum) sum.textContent = '유물 ' + run.relics.length + ' · 강화 ' + Object.keys(run.upgrades).length + ' · 격파 ' + (run.stats.kills || 0);
+    if (sum) sum.textContent = '유물 ' + run.relics.length + ' · 강화 ' + Object.keys(run.upgrades).length + ' · 격파 ' + (run.stats.kills || 0) + (run.ascension ? ' · 위험도 ' + run.ascension : '');
 
     var rl = run.relics.map(function (id) { return '<span class="rtag">' + D.RELICS[id].name + '</span>'; }).join('');
     if (!rl) rl = '<span class="rtag empty">유물 없음</span>';
@@ -3953,7 +4054,7 @@ window.SS = window.SS || {};
 
   function renderHUD() {
     var sec = D.SECTORS[st.sector];
-    document.querySelector('.hud-sec').textContent = run.daily ? 'DAILY CHALLENGE' : sec.sub;
+    document.querySelector('.hud-sec').textContent = run.daily ? 'DAILY CHALLENGE' : sec.sub + (run.ascension ? ' · 위험도 ' + run.ascension : '');
     document.querySelector('.hud-mis').textContent = (run.daily ? '오늘의 도전' : sec.name + ' · ' + st.mission.name);
     var p = '';
     for (var i = 0; i < st.maxGridPower; i++) {
@@ -4493,7 +4594,7 @@ window.SS = window.SS || {};
     if (run.daily) { run.gridPower = st.gridPower; dailyOver(true); return; }
     var m = st.mission;
     var obj = E.checkObjective(st);
-    run.gridPower = Math.min(run.maxGridPower + 2, st.gridPower + (obj ? 1 : 0));
+    run.gridPower = Math.min(run.maxGridPower + 2, st.gridPower + (obj && (run.ascension || 0) < 5 ? 1 : 0));
     if (obj && E.hasRelic(st, 'capacitor')) run.gridPower = Math.min(run.maxGridPower + 2, run.gridPower + 1);
     run.cleared.push(m.id);
     run.stats.kills += st.stats.kills;
@@ -4651,11 +4752,19 @@ window.SS = window.SS || {};
 
   function showRunClear() {
     clearRunSave();
+    var asc = run.ascension || 0, unlocked = 0;
+    if (asc >= (save.ascUnlocked || 0) && asc < 5) {
+      save.ascUnlocked = Math.min(5, asc + 1);
+      unlocked = save.ascUnlocked;
+      persist();
+    }
     modal('<div class="big-res win"><div class="bt">도시 재가동</div><div class="bs">세 섹터의 코어가 모두 살아났습니다.</div></div>' +
       '<div class="resline"><span>격파</span><b>' + run.stats.kills + '기</b></div>' +
       '<div class="resline"><span>충돌</span><b>' + run.stats.collisions + '회</b></div>' +
       '<div class="resline"><span>지형 처치</span><b>' + run.stats.hazardKills + '기</b></div>' +
       '<div class="resline"><span>유물</span><b>' + run.relics.length + '종</b></div>' +
+      '<div class="resline"><span>위험도</span><b>' + asc + '</b></div>' +
+      (unlocked ? '<div class="resline"><span>해금</span><b style="color:var(--amber)">위험도 ' + unlocked + '</b></div>' : '') +
       '<div class="mfoot"><button class="btn ghost" data-x="endless">무한 방어</button><button class="btn primary" data-x="ok">새 작전</button></div>',
       {
         ok: function () { closeModal(); show('scr-title'); initTitle(); },
@@ -4838,7 +4947,7 @@ window.SS = window.SS || {};
       ['..._..', '.i..i.', '..##..', '.~..~.', '.=..=.', '..C...']
     ];
     var map = maps[Math.floor(rnd() * maps.length) % maps.length].slice();
-    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster'];
+    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster', 'sniper', 'swarmer', 'turret', 'leech'];
     var enemies = [], tries = 0;
     while (enemies.length < (isEndless ? 5 : 4) && tries++ < 80) {
       var x = Math.floor(rnd() * 6), y = Math.floor(rnd() * 3);
@@ -4865,8 +4974,8 @@ window.SS = window.SS || {};
     };
     st = E.newBattle(run, mid);
     st.wave = isEndless
-      ? { every: 2, count: 3, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'welder', 'beam', 'shield'] }
-      : { every: 3, count: 2, pool: ['needler', 'charger', 'drone', 'buster', 'reaver'] };
+      ? { every: 2, count: 3, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'welder', 'beam', 'shield', 'sniper', 'swarmer', 'turret', 'leech'] }
+      : { every: 3, count: 2, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'swarmer', 'sniper'] };
     show('scr-battle');
     mountBattle();
     SS.audio.music('battle');
