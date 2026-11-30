@@ -1068,3 +1068,19 @@ img { -webkit-user-drag: none; }
 .rtag.rbtn { font: inherit; font-size: .6rem; font-weight: 800; padding: .16rem .35rem; border: 1px solid var(--line2); background: #101d33; color: var(--cyan); border-radius: 2px; cursor: pointer; }
 .rtag.rbtn:active { transform: translateY(1px); }
 .tswatch { width: 3rem; height: 3rem; flex: 0 0 auto; background-size: cover; background-position: center; image-rendering: pixelated; border: 1px solid var(--line); }
+
+/* 시드 입력 · 최근 작전 (v3.5) */
+.seedrow { display: flex; align-items: center; gap: .35rem; margin-top: .55rem; flex-wrap: wrap; }
+.seedrow span { font-size: .58rem; letter-spacing: .12em; color: var(--muted); font-weight: 800; }
+.seedrow input {
+  width: 5.2rem; padding: .34rem .45rem; background: #0a1424; color: var(--ink);
+  border: 1px solid var(--line2); border-radius: 2px; font: inherit; font-size: .8rem; font-weight: 800;
+  letter-spacing: .06em;
+}
+.seedrow input:focus { outline: none; border-color: var(--amber); }
+.seedrow small { font-size: .56rem; color: var(--muted); }
+.histrow { display: flex; align-items: center; gap: .4rem; padding: .22rem 0; border-bottom: 1px dashed #1d2a44; font-size: .62rem; color: var(--ink2); }
+.histrow .hd { color: var(--muted); font-weight: 800; width: 2.4rem; }
+.histrow .hm { font-weight: 900; color: var(--red); }
+.histrow .hm.ok { color: var(--green); }
+.histrow .hs { color: var(--muted); font-weight: 700; margin-left: auto; }

@@ -1079,6 +1079,22 @@ img { -webkit-user-drag: none; }
 .rtag.rbtn:active { transform: translateY(1px); }
 .tswatch { width: 3rem; height: 3rem; flex: 0 0 auto; background-size: cover; background-position: center; image-rendering: pixelated; border: 1px solid var(--line); }
 
+/* 시드 입력 · 최근 작전 (v3.5) */
+.seedrow { display: flex; align-items: center; gap: .35rem; margin-top: .55rem; flex-wrap: wrap; }
+.seedrow span { font-size: .58rem; letter-spacing: .12em; color: var(--muted); font-weight: 800; }
+.seedrow input {
+  width: 5.2rem; padding: .34rem .45rem; background: #0a1424; color: var(--ink);
+  border: 1px solid var(--line2); border-radius: 2px; font: inherit; font-size: .8rem; font-weight: 800;
+  letter-spacing: .06em;
+}
+.seedrow input:focus { outline: none; border-color: var(--amber); }
+.seedrow small { font-size: .56rem; color: var(--muted); }
+.histrow { display: flex; align-items: center; gap: .4rem; padding: .22rem 0; border-bottom: 1px dashed #1d2a44; font-size: .62rem; color: var(--ink2); }
+.histrow .hd { color: var(--muted); font-weight: 800; width: 2.4rem; }
+.histrow .hm { font-weight: 900; color: var(--red); }
+.histrow .hm.ok { color: var(--green); }
+.histrow .hs { color: var(--muted); font-weight: 700; margin-left: auto; }
+
 </style>
 </head>
 <body>
@@ -1238,7 +1254,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.4.0';
+  D.VERSION = '3.5.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -4606,7 +4622,7 @@ window.SS = window.SS || {};
 
   /* ---------------- 저장 ---------------- */
   function loadSave() {
-    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0, rushBest: 0, rushClears: 0, shopBuys: 0, scrapBest: 0, seedLog: [], shards: 0, meta: {} };
+    var d = { sound: true, bgm: true, bgmVol: 1, sfxVol: 1, haptics: true, reduceMotion: false, tutorialDone: false, ach: {}, seenEnemies: {}, seenRelics: {}, bestSector: 0, clears: 0, runs: 0, dailyBest: 0, endlessBest: 0, dailyDate: '', ascUnlocked: 0, lifeKills: 0, lifeCollisions: 0, lifeHazards: 0, rushBest: 0, rushClears: 0, shopBuys: 0, scrapBest: 0, seedLog: [], shards: 0, meta: {}, history: [] };
     try {
       var s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
       for (var k in d) if (s[k] === undefined) s[k] = d[k];
@@ -4838,6 +4854,7 @@ window.SS = window.SS || {};
         : '<b>7기 중 3기</b>를 골라 출격하세요. 1섹터를 돌파하면 <b>노바</b>가 합류합니다(이미 편성했다면 합류하지 않음).') + '</p>' +
       '<div class="roster">' + keys.map(cardHtml).join('') + '</div>' +
       (rush ? '' : ascHtml()) +
+      '<div class="seedrow"><span>시드</span><input id="seedInput" inputmode="numeric" maxlength="6" placeholder="자동" aria-label="시드 직접 입력"><small>친구와 같은 지도로 겨루려면 시드를 적으세요</small></div>' +
       '<div class="tipbox">' + (rush ? '보스는 HP 50% 이하에서 격노합니다. 러시 단계가 오를수록 보스 체력이 +2씩 강화됩니다.' : D.TIPS[0]) + '</div></div>' +
       '<div class="mfoot"><button class="btn ghost" data-x="close">취소</button><button class="btn primary" id="btn-launch">' + (rush ? '러시 개시' : '출격') + '</button></div>');
     box.querySelectorAll('.asc-chip').forEach(function (el) {
@@ -4860,8 +4877,12 @@ window.SS = window.SS || {};
     });
     box.querySelector('#btn-launch').addEventListener('click', function () {
       if (picked.length !== 3) return;
+      var seedEl = box.querySelector('#seedInput');
+      var sd = seedEl ? parseInt(seedEl.value, 10) : NaN;
+      var opts = { mode: rush ? 'rush' : 'campaign' };
+      if (!isNaN(sd) && sd > 0) opts.seed = sd % 1000000;
       closeModal();
-      newRun(picked.slice(), pickedAsc, { mode: rush ? 'rush' : 'campaign' });
+      newRun(picked.slice(), pickedAsc, opts);
     });
     refresh();
   }
@@ -5842,6 +5863,7 @@ window.SS = window.SS || {};
     clearRunSave();
     if (run.daily) { dailyOver(false); return; }
     if (run.mode === 'rush') {
+      logRun('lose');
       save.rushBest = Math.max(save.rushBest || 0, run.rushRound || 0);
       persist();
       var rr = (run.rushRound || 0) + 1;
@@ -5857,6 +5879,7 @@ window.SS = window.SS || {};
         });
       return;
     }
+    logRun('lose');
     var reason = st.ended === 'core' ? '코어의 방어막이 모두 소진되었습니다.' : '분대가 전멸했습니다.';
     modal('<div class="big-res lose"><div class="bt">작전 실패</div><div class="bs">' + reason + '</div></div>' +
       '<div class="resline"><span>도달</span><b>' + D.SECTORS[st.sector].name + ' · ' + st.mission.name + '</b></div>' +
@@ -6369,6 +6392,7 @@ window.SS = window.SS || {};
 
   function showRushClear() {
     clearRunSave();
+    logRun('clear');
     save.shards = (save.shards || 0) + D.SHARDS.rushClear;
     save.rushClears = (save.rushClears || 0) + 1;
     save.rushBest = D.RUSH.length;
@@ -6447,8 +6471,21 @@ window.SS = window.SS || {};
       '</div>';
   }
 
+  function logRun(res) {
+    save.history = save.history || [];
+    save.history.unshift({
+      t: Date.now(), seed: run.seed, mode: run.mode || 'campaign', res: res,
+      sector: run.mode === 'rush' ? (run.rushRound || 0) + 1 : run.sector + 1,
+      kills: run.stats.kills || 0, scrap: run.scrap || 0,
+      squad: run.squad.slice(0, 3)
+    });
+    save.history = save.history.slice(0, 10);
+    persist();
+  }
+
   function showRunClear() {
     clearRunSave();
+    logRun('clear');
     save.ach.clear4 = true;
     var asc = run.ascension || 0, unlocked = 0;
     if (asc >= (save.ascUnlocked || 0) && asc < 5) {
@@ -6629,6 +6666,13 @@ window.SS = window.SS || {};
       row('적·보스 도감', seenFoes + ' / ' + foeKeys.length) +
       row('유물 도감', seenRelics + ' / ' + Object.keys(D.RELICS).length) +
       row('업적', achOn + ' / ' + D.ACHIEVEMENTS.length) +
+      ((save.history || []).length ? '<div class="h" style="margin:.6rem 0 .3rem">최근 작전</div>' + save.history.map(function (h) {
+        var d = new Date(h.t);
+        var ds = (d.getMonth() + 1) + '/' + d.getDate();
+        return '<div class="histrow"><span class="hd">' + ds + '</span>' +
+          '<span class="hm ' + (h.res === 'clear' ? 'ok' : '') + '">' + (h.mode === 'rush' ? '러시' : '작전') + ' ' + (h.res === 'clear' ? '완주' : '실패') + '</span>' +
+          '<span class="hs">SEED ' + h.seed + ' · 섹터 ' + h.sector + ' · 격파 ' + h.kills + '</span></div>';
+      }).join('') : '') +
       '</div><div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>');
   }
 
