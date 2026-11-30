@@ -549,8 +549,10 @@ img { -webkit-user-drag: none; }
   .map-sectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; align-items: start; }
   .sec { padding: .8rem; }
   .nodes { grid-template-columns: 1fr; gap: .35rem; }
-  .node { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: .45rem .6rem; }
-  .node .nd { margin: 0; }
+  .node { display: flex; align-items: center; justify-content: flex-start; gap: .4rem; text-align: left; padding: .45rem .6rem; }
+  .node .nd { font-size: .58rem; }
+  .node .nn { font-size: .8rem; margin-left: auto; }
+  .node .nd { margin: 0; font-size: .44rem; line-height: 1.1; }
   .t-actions { flex-direction: row; width: auto; }
   .t-actions .btn { min-width: 180px; }
 }
@@ -712,6 +714,29 @@ img { -webkit-user-drag: none; }
 .u.hitflash img { animation: hitflash .24s steps(2); }
 @keyframes hitflash { 0% { filter: brightness(3) saturate(0); } 50% { filter: brightness(2) saturate(1.4); } 100% { filter: none; } }
 
+/* 지도 섹터 배경·노드 아이콘 */
+.sec { position: relative; overflow: hidden; }
+.sec::before {
+  content: ''; position: absolute; inset: 0; background: var(--secbg) center 40% / cover;
+  opacity: .2; filter: saturate(.85) brightness(.85); pointer-events: none;
+}
+.sec::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(20, 33, 60, .55), rgba(12, 20, 36, .92));
+  pointer-events: none;
+}
+.sec > * { position: relative; z-index: 2; }
+.sec.done { opacity: .85; }
+.sec-tag { font-size: .58rem; font-weight: 900; letter-spacing: .1em; color: var(--muted); border: 1px solid var(--line); padding: .1rem .35rem; }
+.sec-tag.cur { color: #2a1d08; background: var(--amber); border-color: var(--amber2); }
+.sec-tag.ok { color: var(--green); border-color: #2f6a4c; }
+.node { display: grid; grid-template-columns: .8rem 1fr; grid-template-rows: auto auto; align-items: center; column-gap: .28rem; text-align: left; padding: .38rem .35rem .34rem; }
+.node .ni { grid-row: 1 / span 2; font-size: .62rem; width: .8rem; text-align: center; font-weight: 900; opacity: .9; }
+.node .nd { margin: 0; font-size: .44rem; line-height: 1.1; }
+.node .nn { margin: 0; font-size: .66rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.node.cur { background: linear-gradient(90deg, rgba(242,178,63,.18), rgba(242,178,63,.04)); }
+.map-sum { font-size: .64rem; color: var(--muted); font-weight: 800; letter-spacing: .02em; text-align: right; margin-top: -.2rem; }
+
 </style>
 </head>
 <body>
@@ -747,6 +772,7 @@ img { -webkit-user-drag: none; }
         <div class="map-title"><small>OPERATION</small>코어 재가동 작전</div>
         <div class="map-pill"><span class="corebar" id="mapCore"></span><span id="mapCoreN">10/12</span></div>
       </div>
+      <div class="map-sum" id="mapSummary"></div>
       <div class="map-sectors" id="mapSectors"></div>
       <div class="panel p-card" id="mapLoadout"></div>
       <div class="panel p-card" id="mapRules"></div>
@@ -2693,6 +2719,7 @@ window.SS = window.SS || {};
     win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'square', 0.055, null, i * 0.12); }); },
     lose: function () { [330, 262, 196, 147].forEach(function (f, i) { tone(f, 0.26, 'triangle', 0.06, null, i * 0.16); }); },
     undo: function () { tone(500, 0.06, 'triangle', 0.04, 300); },
+    coin: function () { tone(880, 0.07, 'square', 0.05); tone(1320, 0.1, 'square', 0.04, null, 0.07); },
     block: function () { tone(700, 0.1, 'square', 0.05, 900); },
     spawn: function () { tone(180, 0.2, 'sawtooth', 0.04, 400); }
   };
@@ -2797,13 +2824,15 @@ window.SS = window.SS || {};
         if (si < run.sector) state = 'done';
         else if (si === run.sector) state = ni < run.node ? 'done' : ni === run.node ? 'cur' : 'lock';
         var showName = si <= run.sector;
+        var icon = state === 'done' ? '✓' : state === 'cur' ? '▶' : '·';
         return '<div class="node ' + state + (m.boss ? ' boss' : '') + '" data-m="' + m.id + '">' +
+          '<span class="ni">' + icon + '</span>' +
           '<span class="nd">' + (m.boss ? 'BOSS' : 'BATTLE ' + (ni + 1)) + '</span>' +
           '<span class="nn">' + (showName ? m.name : '???') + '</span></div>';
       }).join('');
-      return '<div class="sec panel ' + (cur ? 'cur' : '') + '">' +
+      return '<div class="sec panel ' + (cur ? 'cur' : '') + (done ? ' done' : '') + '" style="--secbg:url(' + SS.asset(s.bg) + ')">' +
         '<div class="sec-top"><div class="sec-name"><small>' + s.sub + '</small>' + s.name + '</div>' +
-        '<div class="map-pill">' + (done ? '돌파' : cur ? '진행 중' : '대기') + '</div></div>' +
+        '<div class="sec-tag ' + (done ? 'ok' : cur ? 'cur' : '') + '">' + (done ? '돌파' : cur ? '진행 중' : '대기') + '</div></div>' +
         '<div class="sec-desc">' + s.desc + '</div>' +
         '<div class="nodes">' + nodes + '</div></div>';
     }).join('');
@@ -2812,6 +2841,8 @@ window.SS = window.SS || {};
     for (var i = 0; i < run.maxGridPower; i++) pills += '<i class="' + (i < run.gridPower ? (run.gridPower <= 4 ? 'crit' : 'on') : '') + '"></i>';
     $('mapCore').innerHTML = pills;
     $('mapCoreN').textContent = run.gridPower + '/' + run.maxGridPower;
+    var sum = $('mapSummary');
+    if (sum) sum.textContent = '유물 ' + run.relics.length + ' · 강화 ' + Object.keys(run.upgrades).length + ' · 격파 ' + (run.stats.kills || 0);
 
     var rl = run.relics.map(function (id) { return '<span class="rtag">' + D.RELICS[id].name + '</span>'; }).join('');
     if (!rl) rl = '<span class="rtag empty">유물 없음</span>';
@@ -2889,7 +2920,10 @@ window.SS = window.SS || {};
   }
 
   function markSeen() {
-    st.units.forEach(function (u) { if (u.side === 'enemy') save.seenEnemies[u.type] = 1; });
+    st.units.forEach(function (u) {
+      if (u.side === 'enemy') save.seenEnemies[u.type] = 1;
+      if (u.side === 'neutral') save.seenEnemies['prop_' + u.type] = 1;
+    });
     persist();
   }
 
@@ -3482,6 +3516,7 @@ window.SS = window.SS || {};
     box.querySelectorAll('.rcard').forEach(function (el) {
       el.addEventListener('click', function () {
         var o = opts[+el.dataset.i];
+        SS.audio.play('coin');
         applyReward(o);
         closeModal();
         advance();
@@ -3615,7 +3650,13 @@ window.SS = window.SS || {};
     tab = tab || 'enemy';
     var body = '';
     if (tab === 'enemy') {
-      body = '<div class="cdx-grid">' + Object.keys(D.ENEMIES).filter(function (k) { return k !== 'mite'; }).map(function (k) {
+      var propKeys = Object.keys(D.PROPS);
+      body = '<div class="cdx-grid">' + propKeys.map(function (k) {
+        var p = D.PROPS[k], seenP = save.seenEnemies['prop_' + k];
+        return '<div class="cdx' + (seenP ? '' : ' locked') + '">' +
+          (seenP ? '<img src="' + SS.asset(p.art) + '" alt="">' : '<span class="lockicon">?</span>') +
+          '<div><div class="cn">' + (seenP ? p.name : '???') + '</div><div class="cd">' + (seenP ? p.threat : '아직 보지 못했습니다.') + '</div></div></div>';
+      }).join('') + Object.keys(D.ENEMIES).filter(function (k) { return k !== 'mite'; }).map(function (k) {
         var d = D.ENEMIES[k];
         var seen = save.seenEnemies[k];
         return '<div class="cdx' + (seen ? '' : ' locked') + '">' +
