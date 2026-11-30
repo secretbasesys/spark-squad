@@ -1020,7 +1020,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '2.1.0';
+  D.VERSION = '2.2.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1153,7 +1153,7 @@ window.SS = window.SS || {};
     arc: {
       id: 'arc', name: '감전 파동', pilot: 'volt', kind: 'burst', range: 2, need: 'self', dirs: 'cross',
       charges: 2, dmg: 1, push: 1, pin: 1,
-      desc: '십자 2칸 안의 모든 적을 감전시켜 피해와 밀치기, 1턴 이동 불릉으로 묶습니다.',
+      desc: '십자 2칸 안의 모든 적을 감전시켜 피해와 밀치기, 1턴 이동 불능으로 묶습니다.',
       lv: [{ dmg: 1, push: 1, pin: 1, text: '피해 1 · 밀치기 1 · 감전 1턴' },
         { dmg: 2, push: 1, pin: 1, text: '피해 2 · 밀치기 1 · 감전 1턴' },
         { dmg: 2, push: 2, pin: 2, text: '피해 2 · 밀치기 2 · 감전 2턴' }]
@@ -1235,12 +1235,12 @@ window.SS = window.SS || {};
     sniper: {
       id: 'sniper', name: '스나이퍼', art: 'e_sniper', hp: 2, move: 0, dmg: 2, shape: 'line', len: 5,
       ai: 'hold', range: '저격', threat: '일직선 5칸 저격',
-      tip: '자리를 지키며 다섯 칸을 꿠뚫습니다. 벽 뒤로 숨거나 밀어서 각도를 흘트리세요.',
+      tip: '자리를 지키며 다섯 칸을 꿰뚫습니다. 벽 뒤로 숨거나 밀어서 각도를 흐트러뜨리세요.',
       bio: '무너진 송전탑 위에 앉은 사격형 폐품. 한 발이 무겁다.'
     },
     swarmer: {
       id: 'swarmer', name: '스워머', art: 'e_swarmer', hp: 1, move: 3, dmg: 1, shape: 'burst', len: 1,
-      ai: 'advance', range: '무리', threat: '사방 1칸 물어보기',
+      ai: 'advance', range: '무리', threat: '사방 1칸 물어뜯기',
       tip: '세 칸을 달려와 사방을 문습니다. 한 방이면 부숴지므로 먼저 처리하세요.',
       bio: '균열 틈에 새끼를 친 작은 청소 로봇. 무리로 달려든다.'
     },
@@ -1298,11 +1298,11 @@ window.SS = window.SS || {};
     reserve: { id: 'reserve', name: '예비 동력', icon: 'reserve', desc: '전투를 시작할 때 코어 방어막 +1.', tone: 'cyan' },
     dampener: { id: 'dampener', name: '충격 완화기', icon: 'dampener', desc: '파일럿이 충돌로 받는 피해가 1 줄어듭니다.', tone: 'violet' },
     targeting: { id: 'targeting', name: '조준 보정기', icon: 'targeting', desc: '밀려나거나 끌려온 적이 1 피해를 더 받습니다.', tone: 'amber' },
-    vane: { id: 'vane', name: '풍향게', icon: 'vane', desc: '밀려난 적이 이동한 칸마다 1 피해를 더 받습니다.', tone: 'cyan' },
+    vane: { id: 'vane', name: '풍향계', icon: 'vane', desc: '밀려난 적이 이동한 칸마다 1 피해를 더 받습니다.', tone: 'cyan' },
     piston: { id: 'piston', name: '유압 피스톤', icon: 'piston', desc: '적이 충돌할 때 충돌 피해가 1 증가합니다.', tone: 'amber' },
     beacon: { id: 'beacon', name: '신호탑', icon: 'beacon', desc: '전투 시작 시 가장 가까운 적 1기를 2턴 고정합니다.', tone: 'violet' },
-    sapper: { id: 'sapper', name: '지의 설계도', icon: 'sapper', desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
-    battery: { id: 'battery', name: '예버 전지', icon: 'battery', desc: '기본 타의 피해가 1 증가합니다(충전 소모 없음).', tone: 'cyan' },
+    sapper: { id: 'sapper', name: '지뢰 설계도', icon: 'sapper', desc: '전투 시작 시 폭발 배럴 2개가 추가 배치됩니다.', tone: 'amber' },
+    battery: { id: 'battery', name: '예비 전지', icon: 'battery', desc: '기본 타격 피해가 1 증가합니다(충전 소모 없음).', tone: 'cyan' },
     warden: { id: 'warden', name: '수호 프로토콜', icon: 'warden', desc: '코어가 피해를 받을 때마다 가장 지친 파일럿을 1 회복합니다.', tone: 'green' },
     chill: { id: 'chill', name: '냉각 코어', icon: 'chill', desc: '적의 공격으로 아군이 받는 피해가 1 줄어듭니다(최소 1).', tone: 'cyan' },
     executor: { id: 'executor', name: '집행 장치', icon: 'executor', desc: '공격으로 HP 2 이하인 적을 명중하면 즉시 파괴합니다.', tone: 'violet' }
@@ -1637,8 +1637,15 @@ window.SS = window.SS || {};
     { id: 'endless25', name: '무한 방어 25턴', desc: '무한 방어에서 25턴을 버텼습니다.' }
   ];
 
-  /* ---------------- 위험도(상승) ---------------- */
-  D.ASC = [
+  /* ---------------- 오늘의 도전 변형 ---------------- */
+  D.DAILY_MODS = [
+    { id: 'surge', name: '과부하', desc: '적 예고선 피해 +1' },
+    { id: 'swarm', name: '증원 소집', desc: '증원 웨이브마다 1기 추가' },
+    { id: 'brittle', name: '균열 지대', desc: '지형 2칸이 균열로 바뀜' },
+    { id: 'powercut', name: '전력 부족', desc: '시작 방어막 -2' }
+  ];
+
+  /* ---------------- 위험도(상승) ---------------- */  D.ASC = [
     { lv: 0, name: '표준', desc: '기본 난이도. 처음이라면 여기서 시작하세요.' },
     { lv: 1, name: '위험도 1', desc: '모든 적의 체력 +1' },
     { lv: 2, name: '위험도 2', desc: '시작·최대 코어 방어막 -2' },
@@ -1879,7 +1886,7 @@ window.SS = window.SS || {};
       spawnEnemy(st, en[0], en[1], en[2]);
     }
     st.units.forEach(function (u) { if (u.side === 'enemy') chooseTelegraph(st, u); });
-    // 유물: 신호탑(적 고정) · 지의(배럴 추가)
+    // 유물: 신호탑(적 고정) · 지뢰(배럴 추가)
     if (hasRelic(st, 'beacon')) {
       var pinT = foes(st).filter(function (f) { return !f.boss; }).sort(function (a, b) {
         return (Math.abs(a.x - st.core.x) + Math.abs(a.y - st.core.y)) - (Math.abs(b.x - st.core.x) + Math.abs(b.y - st.core.y));
@@ -2496,7 +2503,7 @@ window.SS = window.SS || {};
       }
       return;
     }
-    // 보스 격노 — HP 50% 이하에서 공격 패턴·범위가 바뀚다.
+    // 보스 격노 — HP 50% 이하에서 공격 패턴·범위가 바뀐다.
     var base = d;
     if (d.boss && d.enrage && e.hp <= e.maxHp / 2) {
       base = {};
@@ -3747,6 +3754,7 @@ window.SS = window.SS || {};
   }
 
   /* ---------------- 화면 ---------------- */
+  function dur(ms) { return save.reduceMotion ? Math.min(90, ms) : ms; }
   function show(id) {
     ['scr-title', 'scr-map', 'scr-battle'].forEach(function (s) {
       $(s).classList.toggle('active', s === id);
@@ -3787,7 +3795,11 @@ window.SS = window.SS || {};
     $('btn-codex').onclick = function () { SS.audio.play('click'); showCodex(); };
     $('btn-settings').onclick = function () { SS.audio.play('click'); showSettings(); };
     var dailyBtn = $('btn-daily');
-    if (dailyBtn) dailyBtn.onclick = function () { SS.audio.play('click'); startDaily(); };
+    if (dailyBtn) {
+      dailyBtn.onclick = function () { SS.audio.play('click'); startDaily(); };
+      var di = dailyInfo();
+      dailyBtn.textContent = '오늘의 도전 · ' + di.mod.name;
+    }
     var endlessBtn = $('btn-endless');
     if (endlessBtn) {
       endlessBtn.style.display = save.clears > 0 ? '' : 'none';
@@ -4084,7 +4096,7 @@ window.SS = window.SS || {};
   function renderHUD() {
     var sec = D.SECTORS[st.sector];
     document.querySelector('.hud-sec').textContent = run.daily ? 'DAILY CHALLENGE' : sec.sub + (run.ascension ? ' · 위험도 ' + run.ascension : '');
-    document.querySelector('.hud-mis').textContent = (run.daily ? '오늘의 도전' : sec.name + ' · ' + st.mission.name);
+    document.querySelector('.hud-mis').textContent = (run.daily ? (run.endless ? '무한 방어' : '오늘의 도전') + (run.dailyMod ? ' · ' + (D.DAILY_MODS.filter(function (m) { return m.id === run.dailyMod; })[0] || {}).name : '') : sec.name + ' · ' + st.mission.name);
     var p = '';
     for (var i = 0; i < st.maxGridPower; i++) {
       var cls = i < st.gridPower ? (st.gridPower <= 4 ? 'crit' : 'on') : '';
@@ -4486,7 +4498,7 @@ window.SS = window.SS || {};
       } else {
         nextUnit();
       }
-    }, 240);
+    }, dur(240));
   }
 
   function nextUnit() {
@@ -4517,7 +4529,7 @@ window.SS = window.SS || {};
     R.clearPreview();
     R.highlight({});
     renderDock();
-    banner('적 턴', '예고선이 발동합니다', 900);
+    banner('적 턴', '예고선이 발동합니다', dur(900));
     SS.audio.play('alarm');
     setTimeout(function () {
       var ev = E.enemyPhase(st);
@@ -4547,8 +4559,8 @@ window.SS = window.SS || {};
           if (nx2) selectUnit(nx2.uid);
         }
         checkEnd();
-      }, 420);
-    }, 420);
+      }, dur(420));
+    }, dur(420));
   }
 
   function checkEnd() {
@@ -4676,6 +4688,7 @@ window.SS = window.SS || {};
     if (foeSeen >= 14) save.ach.codex14 = true;
     if (save.clears >= 2) save.ach.clear2 = true;
     if (run.sector + 1 > save.bestSector) save.bestSector = run.sector + 1;
+    run.rerolls = 1;
     persist();
     toastAch(achBefore);
     SS.audio.play('win');
@@ -4725,8 +4738,9 @@ window.SS = window.SS || {};
     return opts.slice(0, 3);
   }
 
-  function showReward(obj) {
-    var opts = rewardOptions(obj);
+  function showReward(obj, opts) {
+    if (!opts) opts = rewardOptions(obj);
+    var rerolls = run.rerolls || 0;
     var html = '<div class="mhead"><div><div class="mtitle"><small>전투 승리</small>보급 선택</div></div></div>' +
       '<div class="mbody"><p>' + st.mission.name + ' — ' + st.turns + '턴 방어 성공. 한 가지 보급을 선택하세요.</p>' +
       (obj ? '<div class="objrow done" style="margin-top:.4rem"><span class="dot"></span>보너스 목표 달성 — 방어막 +1</div>' : '<div class="objrow" style="margin-top:.4rem;color:var(--muted)"><span class="dot" style="background:#4a566e"></span>보너스 목표 미달</div>') +
@@ -4735,6 +4749,7 @@ window.SS = window.SS || {};
       html += '<button class="rcard" data-i="' + i + '">' + rewardCard(o) + '</button>';
     });
     html += '</div>';
+    if (rerolls > 0) html += '<div class="mfoot" style="margin-top:.5rem"><button class="btn ghost small" id="btn-reroll">보급 다시 뽑기 (' + rerolls + ')</button></div>';
     modal(html, null, '.mbox.wide');
     var box = $('mbox');
     box.querySelectorAll('.rcard').forEach(function (el) {
@@ -4745,6 +4760,12 @@ window.SS = window.SS || {};
         closeModal();
         advance();
       });
+    });
+    var rb = box.querySelector('#btn-reroll');
+    if (rb) rb.addEventListener('click', function () {
+      run.rerolls = rerolls - 1;
+      SS.audio.play('click');
+      showReward(obj);
     });
   }
 
@@ -4999,6 +5020,14 @@ window.SS = window.SS || {};
     startChallenge('daily');
   }
 
+  function dailyInfo() {
+    var today = new Date();
+    var key = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
+    var seed = 0;
+    for (var i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 99991;
+    return { seed: seed, mod: D.DAILY_MODS[seed % D.DAILY_MODS.length], key: key };
+  }
+
   function startChallenge(mode) {
     var isEndless = mode === 'endless';
     var today = new Date();
@@ -5025,6 +5054,7 @@ window.SS = window.SS || {};
       enemies.push([pool[Math.floor(rnd() * pool.length) % pool.length], x, y]);
     }
     var mid = isEndless ? 'endless1' : 'daily1';
+    var mod = isEndless ? null : D.DAILY_MODS[seed % D.DAILY_MODS.length];
     var def = {
       id: mid, sector: 0, idx: 0, name: isEndless ? '무한 방어' : '오늘의 도전', turns: isEndless ? 99 : 12,
       brief: isEndless ? '증원이 끝없이 몰려옵니다. 코어가 버티는 한 계속됩니다.' : '오늘의 시드로 구성된 무작위 방어전. 3턴마다 증원이 몰려옵니다. 가능한 오래 버티세요.',
@@ -5038,16 +5068,34 @@ window.SS = window.SS || {};
     run = {
       seed: seed, sector: 0, node: 0, gridPower: 12, maxGridPower: 12,
       relics: [], upgrades: {}, squad: ['ram', 'hook', 'swap', 'nova'], cleared: [],
-      stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, battles: 0 }, daily: true, endless: isEndless
+      stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, battles: 0 }, daily: true, endless: isEndless,
+      dailyMod: mod ? mod.id : null
     };
-    st = E.newBattle(run, mid);
+    st = E.newBattle(run, mid, { noVariant: true });
     st.wave = isEndless
       ? { every: 2, count: 3, bossEvery: 8, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'welder', 'beam', 'shield', 'sniper', 'swarmer', 'turret', 'leech'] }
       : { every: 3, count: 2, pool: ['needler', 'charger', 'drone', 'buster', 'reaver', 'swarmer', 'sniper'] };
+    if (mod) {
+      if (mod.id === 'surge') st.ascDmg = 1;
+      if (mod.id === 'swarm') st.wave.count += 1;
+      if (mod.id === 'powercut') { run.gridPower = 10; st.gridPower = 10; st.maxGridPower = 12; }
+      if (mod.id === 'brittle') {
+        var rr2 = E.mulberry32(seed + 31);
+        var cands = [];
+        for (var by = 0; by < 4; by++) for (var bx = 0; bx < 6; bx++) {
+          if (st.map[by][bx] !== '.' && st.map[by][bx] !== '=') continue;
+          if (st.core.x === bx && st.core.y === by) continue;
+          cands.push({ x: bx, y: by });
+        }
+        cands.sort(function () { return rr2() - 0.5; });
+        cands.slice(0, 2).forEach(function (c) { E.setTile(st, c.x, c.y, '_'); });
+      }
+      st.log.push({ turn: 1, text: '도전 변형 — ' + mod.name + ': ' + mod.desc });
+    }
     show('scr-battle');
     mountBattle();
     SS.audio.music('battle');
-    banner(isEndless ? '무한 방어' : '오늘의 도전', isEndless ? '증원이 끝없이 몰려옵니다' : '시드 ' + seed + ' · 12턴 생존', 1600);
+    banner(isEndless ? '무한 방어' : '오늘의 도전', isEndless ? '증원과 보스가 끝없이 몰려옵니다' : '시드 ' + seed + ' · 12턴 생존 · ' + mod.name, 1600);
     var fd = E.allies(st)[0]; if (fd) selectUnit(fd.uid);
     SS.audio.play('start');
   }
