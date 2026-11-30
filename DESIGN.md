@@ -87,6 +87,10 @@ HP 50% 이하가 되면 `d.enrage`의 shape/len/dmg/push로 예고선이 바뀌�
 시작 방어막 10 / 최대 12. 섹터 전환 +2, 보너스 목표 +1, 보급 '코어 수리' +3. 코어 이터는 코어를 때리면 그 피해만큼 회복한다.
 위험도 5에서 시작 8/10, 적 체력 +1, 예고선 +1, 적 +1, 보스 +3 → 실질 난이도 약 1.6배.
 
+## 4.4 정예 특성 (v3.1)
+- `E.eliteAffix(seed, missionId)`가 `D.ELITE` 3종 중 하나를 시드로 고정. 기본으로 전 적 체력 +1.
+- `encircle` 적 1기 추가, `overcharge` 예고선 피해 +1(`st.eliteDmg`), `swarm` 스크랩 미트 2기. 정예전은 돌발 변형을 끈다(`noVariant`).
+
 ## 4.5 메타 진행 · 엔딩 (v3.0)
 - `save.shards`(코어 파편)와 `save.meta{id: lv}`. `D.META` 6종, 비용 배열.
 - 지급: 승리 1·정예 +2·보스 +3·완주 +15·러시완주 +10(`D.SHARDS`). `winBattle`에서 `st._shardGain`.

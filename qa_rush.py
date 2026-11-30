@@ -45,7 +45,7 @@ with sync_playwright() as p:
     pg2.on('pageerror', lambda e: errs2.append('PAGE:' + str(e)))
     pg2.goto(URL, wait_until='load'); pg2.wait_for_timeout(300)
     pg2.click('#btn-start'); pg2.wait_for_timeout(250); pg2.click('#btn-launch'); pg2.wait_for_timeout(400)
-    pg2.evaluate("()=>{const r=SS.UI.run(); r.node=1; r.scrap=200; SS.UI.openMap();}"); pg2.wait_for_timeout(300)
+    pg2.evaluate("()=>{const r=SS.UI.run(); r.node=2; r.scrap=200; SS.UI.openMap();}"); pg2.wait_for_timeout(300)
     pg2.click('.node[data-node="shop"]'); pg2.wait_for_timeout(350)
     pg2.screenshot(path=f"{OUT}/r_shop.png")
     before = pg2.evaluate("()=>({scrap:SS.UI.run().scrap, relics:SS.UI.run().relics.length})")
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg2.click('[data-x="leave"]'); pg2.wait_for_timeout(400)
     print("after leave node", pg2.evaluate("()=>SS.UI.run().node"))
     # rest
-    pg2.evaluate("()=>{const r=SS.UI.run(); r.node=1; SS.UI.openMap();}"); pg2.wait_for_timeout(250)
+    pg2.evaluate("()=>{const r=SS.UI.run(); r.node=2; SS.UI.openMap();}"); pg2.wait_for_timeout(250)
     pg2.click('.node[data-node="rest"]'); pg2.wait_for_timeout(350)
     pg2.screenshot(path=f"{OUT}/r_rest.png")
     print("rest cards", pg2.locator('.rcard').count())

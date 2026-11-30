@@ -437,7 +437,10 @@
       '<div class="mhead"><div><div class="mtitle"><small>' + sec.sub + ' · ' + sec.name + '</small>' + (elite ? '정예 · ' : '') + m.name + '</div></div>' +
       '<button class="iconBtn" data-x="close">✕</button></div>' +
       '<div class="mbody"><p>' + m.brief + '</p>' +
-      (elite ? '<div class="variant elite"><span>정예 부대</span><b>적 체력 +1 · 1기 추가</b> · 승리 시 스크랩 2배, 보너스 유물</div>' : '') +
+      (elite ? (function () {
+        var af = E.eliteAffix(run.seed, m.id);
+        return '<div class="variant elite"><span>정예 부대</span><b>적 체력 +1 · ' + af.name + '</b> — ' + af.desc + ' · 승리 시 스크랩 2배, 보너스 유물</div>';
+      })() : '') +
       '<div class="objrow" style="margin-top:.5rem"><span class="dot"></span>목표 · ' + m.turns + '턴 버티기</div>' +
       '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>보너스 · ' + m.objective.text + '</div>' +
       (m.alts && m.alts.length ? '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>지형 배치 ' + (E.layoutOf(run.seed, m) ? 'B' : 'A') + ' — 시드별로 달라집니다</div>' : '') +
@@ -455,6 +458,7 @@
   /* ---------------- 전투 시작 ---------------- */
   function startBattle(missionId, opts) {
     opts = opts || {};
+    if (opts.elite) opts.noVariant = true;
     st = E.newBattle(run, missionId, opts);
     sel = null; armed = null; pending = null; busy = false;
     show('scr-battle');
@@ -560,6 +564,11 @@
   function renderHUD() {
     var sec = D.SECTORS[st.sector];
     document.querySelector('.hud-sec').textContent = run.daily ? 'DAILY CHALLENGE' : sec.sub + (run.ascension ? ' · 위험도 ' + run.ascension : '');
+    var elb = document.getElementById('msElite');
+    if (elb) {
+      elb.style.display = st.elite ? '' : 'none';
+      if (st.elite) elb.textContent = '정예' + (st.eliteAffix ? ' · ' + st.eliteAffix.name : '');
+    }
     document.querySelector('.hud-mis').textContent = (run.daily ? (run.endless ? '무한 방어' : '오늘의 도전') + (run.dailyMod ? ' · ' + (D.DAILY_MODS.filter(function (m) { return m.id === run.dailyMod; })[0] || {}).name : '') : sec.name + ' · ' + st.mission.name);
     var p = '';
     for (var i = 0; i < st.maxGridPower; i++) {
@@ -1094,6 +1103,9 @@
       else if (has('kill')) navigator.vibrate(25);
     }
     if (has('chain')) setTimeout(function () { SS.audio.play('chain'); }, 120);
+    if (has('ignite')) setTimeout(function () { SS.audio.play('ignite'); }, 160);
+    if (has('hazard')) setTimeout(function () { SS.audio.play('splash'); }, 180);
+    if (has('breakwall')) setTimeout(function () { SS.audio.play('break'); }, 150);
   }
 
   function showBossIntro(mission) {
@@ -1525,9 +1537,19 @@
     return run.shopStock[key];
   }
 
+  function shopUpgrade() {
+    run.shopStock = run.shopStock || {};
+    var key = 'up:' + run.sector + ':' + run.node;
+    if (run.shopStock[key] === undefined) {
+      var ups = availableUpgrades();
+      run.shopStock[key] = ups.length ? { kind: 'upgrade', sid: ups[0].sid, lv: ups[0].lv } : null;
+    }
+    return run.shopStock[key];
+  }
+
   function showShop() {
     var stock = shopStock();
-    var ups = availableUpgrades();
+    var upStock = shopUpgrade();
     var html = '<div class="mhead"><div><div class="mtitle"><small>SCRAP SHOP</small>스크랩 상점</div></div>' +
       '<div class="scrap-badge"><b>◈ ' + (run.scrap || 0) + '</b></div></div>' +
       '<div class="mbody"><p>모은 스크랩으로 보급품을 삽니다. 전투 없이 지나가는 노드입니다.</p>' +
@@ -1543,7 +1565,7 @@
     });
     var servs = [
       { id: 'repair', label: '코어 수리 +' + repairAmount(), desc: '코어 방어막을 ' + repairAmount() + ' 회복합니다.', price: servPrice(D.SHOP.repair.scrap) },
-      { id: 'upgrade', label: '스킬 강화 — ' + (ups.length ? D.SKILLS[ups[0].sid].name : '가능한 스킬 없음'), desc: ups.length ? D.SKILLS[ups[0].sid].text || ('Lv.' + (ups[0].lv + 1) + ' · ' + D.SKILLS[ups[0].sid].lv[ups[0].lv].text) : '분대 스킬이 모두 최대 단계입니다.', price: servPrice(D.SHOP.upgrade.scrap), off: !ups.length },
+      { id: 'upgrade', label: '스킬 강화 — ' + (upStock ? D.SKILLS[upStock.sid].name : '가능한 스킬 없음'), desc: upStock ? ('Lv.' + (upStock.lv + 1) + ' · ' + D.SKILLS[upStock.sid].lv[upStock.lv].text) : '분대 스킬이 모두 최대 단계입니다.', price: servPrice(D.SHOP.upgrade.scrap), off: !upStock },
       { id: 'maxcore', label: '동력 증설 · 최대 방어막 +1', desc: '코어 최대 방어막이 늘고 즉시 1 회복됩니다.', price: servPrice(D.SHOP.maxcore.scrap) }
     ];
     servs.forEach(function (s) {
@@ -1568,7 +1590,7 @@
         price = servPrice(D.SHOP.repair.scrap);
         o = { kind: 'repair', amount: repairAmount() };
       } else if (kind === 'upgrade') {
-        var up = availableUpgrades()[0];
+        var up = shopUpgrade();
         if (!up) return;
         price = servPrice(D.SHOP.upgrade.scrap);
         o = up;
@@ -1585,6 +1607,8 @@
       if (kind === 'relic') {
         var arr = run.shopStock[run.sector + ':' + run.node];
         arr.splice(idx, 1);
+      } else if (kind === 'upgrade') {
+        run.shopStock['up:' + run.sector + ':' + run.node] = null;
       }
       persistRunNow();
       closeModal();
@@ -1981,6 +2005,7 @@
       '<div class="switch"><span>효과음 음량</span><button class="btn small" id="sw-sfxvol">' + ['작게', '보통', '크게'][save.sfxVol || 1] + '</button></div>' +
       '<div class="switch"><span>화면 연출</span><button class="btn small" id="sw-motion">' + (save.reduceMotion ? '간단히' : '풍부히') + '</button></div>' +
       '<div class="switch"><span>진동 <small>모바일</small></span><button class="btn small" id="sw-haptic">' + (save.haptics !== false ? '켜짐' : '꺼짐') + '</button></div>' +
+      (run ? '<div class="switch"><span>진행 중인 작전 <small>' + (run.mode === 'rush' ? '보스 러시 ' + Math.min(4, (run.rushRound || 0) + 1) + '/4' : (D.SECTORS[Math.min(run.sector, D.SECTORS.length - 1)].name)) + '</small></span><button class="btn small danger" id="sw-abandon">포기</button></div>' : '') +
       '<div class="switch"><span>진행 기록</span><button class="btn small danger" id="sw-reset">초기화</button></div>' +
       '<div class="tipbox">조작 · 파일럿을 탭해 선택 → 이동 칸을 탭해 이동 → 스킬을 탭하고 대상 칸을 탭하면 예상 결과가 표시됩니다. 실행을 누르면 적용되고, 되돌리기로 언제든 취소할 수 있습니다. 키보드: Z 되돌리기 · Enter 턴 종료 · Tab 기체 전환 · M 음소거</div>' +
       '</div><div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>');
@@ -2015,6 +2040,20 @@
       save.haptics = !(save.haptics !== false); persist();
       this.textContent = save.haptics ? '켜짐' : '꺼짐';
       if (save.haptics && navigator.vibrate) navigator.vibrate(30);
+    };
+    var ab = box.querySelector('#sw-abandon');
+    if (ab) ab.onclick = function () {
+      modal('<div class="mhead"><div class="mtitle"><small>ABANDON</small>작전 포기</div></div>' +
+        '<div class="mbody"><p>지금 작전을 포기하면 이번 런의 진행(유물·스크랩·숙련)이 모두 사라집니다. 저장된 이어하기 기록도 삭제됩니다.</p></div>' +
+        '<div class="mfoot"><button class="btn ghost" data-x="close">계속하기</button><button class="btn danger" data-x="yes">포기</button></div>',
+        {
+          yes: function () {
+            closeModal(); clearRunSave();
+            run = null; st = null;
+            show('scr-title'); initTitle();
+            flash('작전을 포기했습니다');
+          }
+        });
     };
     box.querySelector('#sw-reset').onclick = function () {
       if (!confirm('도감·업적·기록을 모두 지웁니다. 계속할까요?')) return;
@@ -2063,7 +2102,7 @@
       ['..._..', '.i..i.', '..##..', '.~..~.', '.=..=.', '..C...']
     ];
     var map = maps[Math.floor(rnd() * maps.length) % maps.length].slice();
-    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster', 'sniper', 'swarmer', 'turret', 'leech', 'stalker'];
+    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster', 'sniper', 'swarmer', 'turret', 'leech', 'stalker', 'smog', 'shard'];
     var enemies = [], tries = 0;
     while (enemies.length < (isEndless ? 5 : 4) && tries++ < 80) {
       var x = Math.floor(rnd() * 6), y = Math.floor(rnd() * 3);
@@ -2085,6 +2124,7 @@
     if (!exist) D.MISSIONS.push(def);
     else { exist.map = map; exist.enemies = enemies; exist.turns = def.turns; exist.name = def.name; }
     run = {
+      v: 2, mode: isEndless ? 'endless' : 'daily', paths: {}, prof: {}, scrap: 0, hpBonus: 0,
       seed: seed, sector: 0, node: 0, gridPower: 12, maxGridPower: 12,
       relics: [], upgrades: {}, squad: ['ram', 'hook', 'swap', 'nova'], cleared: [],
       stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, battles: 0 }, daily: true, endless: isEndless,

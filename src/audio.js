@@ -80,7 +80,10 @@
       noise(0.4, 0.06, 520, 0.02);
     },
     zap: function () { tone(1200, 0.05, 'square', 0.04, 400); noise(0.08, 0.05, 2600); },
-    chain: function () { [1400, 1100, 850].forEach(function (f, i) { tone(f, 0.05, 'square', 0.035, f * 0.6, i * 0.055); }); }
+    chain: function () { [1400, 1100, 850].forEach(function (f, i) { tone(f, 0.05, 'square', 0.035, f * 0.6, i * 0.055); }); },
+    ignite: function () { noise(0.3, 0.05, 900, 0.01); tone(180, 0.22, 'sawtooth', 0.035, 320); },
+    splash: function () { noise(0.24, 0.05, 1600, 0.01); tone(320, 0.14, 'sine', 0.04, 120); },
+    break: function () { noise(0.3, 0.09, 480); tone(90, 0.22, 'square', 0.05, 45); }
   };
 
   /* ---------------- 칩튠 BGM ---------------- */

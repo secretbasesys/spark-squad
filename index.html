@@ -1056,6 +1056,7 @@ img { -webkit-user-drag: none; }
 @keyframes edLine { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ending .ed-next { position: relative; z-index: 2; width: min(34rem, 92vw); opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 .ending .ed-next.ready { opacity: 1; pointer-events: auto; }
+.ms.elite { border-color: #7a3a1c; background: #241408; color: #ffb98f; font-weight: 900; }
 
 </style>
 </head>
@@ -1144,6 +1145,7 @@ img { -webkit-user-drag: none; }
     <div class="mstrip">
       <span class="ms"><i class="dot"></i><b id="msObj">3턴 버티기</b></span>
       <span class="ms bonus" id="msBonus">보너스 · 충돌 1회</span>
+      <span class="ms elite" id="msElite" style="display:none">정예</span>
       <span class="ms enemy" id="msEnemy">적 2기</span>
       <span class="ms threat" id="msForecast">코어 안전</span>
     </div>
@@ -1215,7 +1217,7 @@ img { -webkit-user-drag: none; }
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.0.0';
+  D.VERSION = '3.1.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -1555,7 +1557,7 @@ window.SS = window.SS || {};
     magboots: { id: 'magboots', name: '자기 장화', icon: 'magboots', tier: 1, desc: '파일럿이 적에게 밀려나지 않습니다.', tone: 'amber' },
     coil: { id: 'coil', name: '스파크 코일', icon: 'coil', tier: 3, desc: '모든 스킬 충전 횟수 +1.', tone: 'violet' },
     scout: { id: 'scout', name: '정찰 드론', icon: 'scout', tier: 1, desc: '첫 턴에 모든 파일럿의 이동력 +1.', tone: 'green' },
-    capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', tier: 1, desc: '전투를 마칠 때마다 코어 내구도 +1.', tone: 'cyan' },
+    capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', tier: 1, desc: '전투를 마칠 때마다 코어 방어막 +1.', tone: 'cyan' },
     tether: { id: 'tether', name: '강화 사슬', icon: 'tether', tier: 2, desc: '끌어오는 거리가 1칸 늘어납니다.', tone: 'violet' },
     bombkit: { id: 'bombkit', name: '격발 장치', icon: 'bombkit', tier: 1, desc: '배럴 폭발 피해가 1 증가합니다.', tone: 'amber' },
     plating: { id: 'plating', name: '경량 장갑', icon: 'plating', tier: 1, desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' },
@@ -1734,6 +1736,13 @@ window.SS = window.SS || {};
     { id: 'rush', name: '러시 훈련', desc: '보스 러시 시작 방어막 +2', max: 2, cost: [14, 26], icon: '☠' }
   ];
   D.SHARDS = { win: 1, elite: 2, boss: 3, clear: 15, rushClear: 10, rushRound: 1 };
+
+  /* 정예 부대 특성 — 기본(체력 +1)에 하나가 더 붙는다 */
+  D.ELITE = [
+    { id: 'encircle', name: '포위망', desc: '적 1기 추가 배치' },
+    { id: 'overcharge', name: '과충전', desc: '적 예고선 피해 +1' },
+    { id: 'swarm', name: '증식', desc: '전투 시작 시 스크랩 미트 2기' }
+  ];
 
   /* ---------------- 보스 러시 ---------------- */
   D.RUSH = ['s1c', 's2c', 's3c', 's4c'];
@@ -2352,6 +2361,13 @@ window.SS = window.SS || {};
     barrels: { id: 'barrels', name: '폭발물', desc: '폭발 배럴 2개가 추가됩니다.' }
   };
 
+  function eliteAffix(seed, missionId) {
+    var h = 0;
+    for (var i = 0; i < missionId.length; i++) h = (h * 31 + missionId.charCodeAt(i)) | 0;
+    var r = mulberry32((seed * 13 + h) | 0)();
+    return D.ELITE[Math.floor(r * D.ELITE.length) % D.ELITE.length];
+  }
+
   function variantOf(seed, missionId, isBoss) {
     if (isBoss || missionId === 's1a') return null;
     var h = 0, i;
@@ -2558,7 +2574,22 @@ window.SS = window.SS || {};
     }
     st.log.push({ turn: 1, text: '전투 개시 — ' + st.turns + '턴을 버티세요.' });
     if (st.elite) {
+      var af = eliteAffix(run.seed, m.id);
+      st.eliteAffix = af;
       foes(st).forEach(function (u) { u.maxHp += 1; u.hp += 1; });
+      if (af.id === 'overcharge') { st.eliteDmg = 1; st.log.push({ turn: 1, text: '정예 특성 — 과충전 (예고선 피해 +1)' }); }
+      if (af.id === 'swarm') {
+        var swR = mulberry32((st.rng + 9091) | 0), freeS = [];
+        for (var sy2 = 0; sy2 < H; sy2++) for (var sx2 = 0; sx2 < W; sx2++) {
+          if (!D.TILES[tileAt(st, sx2, sy2)].pass) continue;
+          if (unitAt(st, sx2, sy2) || isCoreAt(st, sx2, sy2)) continue;
+          if (Math.abs(sx2 - st.core.x) + Math.abs(sy2 - st.core.y) < 3) continue;
+          freeS.push({ x: sx2, y: sy2 });
+        }
+        freeS.sort(function () { return swR() - 0.5; });
+        freeS.slice(0, 2).forEach(function (q) { var mu = spawnEnemy(st, 'mite', q.x, q.y); chooseTelegraph(st, mu); });
+        st.log.push({ turn: 1, text: '정예 특성 — 증식 (스크랩 미트 2기)' });
+      }
       var rndE = mulberry32((st.rng + 5150) | 0), freeE = [];
       for (var ey = 0; ey < H; ey++) for (var ex = 0; ex < W; ex++) {
         if (!D.TILES[tileAt(st, ex, ey)].pass) continue;
@@ -2572,7 +2603,7 @@ window.SS = window.SS || {};
           : st.sector === 2 ? ['reaver', 'leech', 'stalker']
             : st.sector === 3 ? ['turret', 'sniper', 'reaver'] : ['shard', 'smog', 'warden'];
       var typE = poolE[Math.floor(rndE() * poolE.length) % poolE.length];
-      if (freeE.length) {
+      if (freeE.length && (!st.eliteAffix || st.eliteAffix.id === 'encircle')) {
         var exU = spawnEnemy(st, typE, freeE[0].x, freeE[0].y);
         exU.maxHp += 1; exU.hp += 1;
         chooseTelegraph(st, exU);
@@ -3283,7 +3314,8 @@ window.SS = window.SS || {};
       }
     }
     var ascBonus = (!e.boss && st.ascDmg) ? st.ascDmg : 0;
-    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg + ascBonus, push: base.push || 0, dir: 2 };
+    var elBonus = (!e.boss && st.eliteDmg) ? st.eliteDmg : 0;
+    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg + ascBonus + elBonus, push: base.push || 0, dir: 2 };
     if (e.enraged) tg.enraged = true;
     var best = nearestTarget(st, e);
     if (base.shape === 'line' && !canHit(st, e, tg, best)) best = nearestAlly(st, e) || best;
@@ -3694,7 +3726,7 @@ window.SS = window.SS || {};
     dirTo: dirTo, isCoreAt: isCoreAt, setTile: setTile, mulberry32: mulberry32, hasSpawn: hasSpawn, forecast: forecast,
     variantOf: variantOf, VARIANTS: VARIANTS, layoutOf: layoutOf,
     spawnBarrel: spawnBarrel, explode: explode, VARIANTS2: null,
-    igniteTile: igniteTile, tickBurns: tickBurns, lavaDmg: lavaDmg, atkDmg: atkDmg
+    igniteTile: igniteTile, tickBurns: tickBurns, lavaDmg: lavaDmg, atkDmg: atkDmg, eliteAffix: eliteAffix
   };
 
   // 스폰용 약한 적
@@ -4291,7 +4323,10 @@ window.SS = window.SS || {};
       noise(0.4, 0.06, 520, 0.02);
     },
     zap: function () { tone(1200, 0.05, 'square', 0.04, 400); noise(0.08, 0.05, 2600); },
-    chain: function () { [1400, 1100, 850].forEach(function (f, i) { tone(f, 0.05, 'square', 0.035, f * 0.6, i * 0.055); }); }
+    chain: function () { [1400, 1100, 850].forEach(function (f, i) { tone(f, 0.05, 'square', 0.035, f * 0.6, i * 0.055); }); },
+    ignite: function () { noise(0.3, 0.05, 900, 0.01); tone(180, 0.22, 'sawtooth', 0.035, 320); },
+    splash: function () { noise(0.24, 0.05, 1600, 0.01); tone(320, 0.14, 'sine', 0.04, 120); },
+    break: function () { noise(0.3, 0.09, 480); tone(90, 0.22, 'square', 0.05, 45); }
   };
 
   /* ---------------- 칩튠 BGM ---------------- */
@@ -4935,7 +4970,10 @@ window.SS = window.SS || {};
       '<div class="mhead"><div><div class="mtitle"><small>' + sec.sub + ' · ' + sec.name + '</small>' + (elite ? '정예 · ' : '') + m.name + '</div></div>' +
       '<button class="iconBtn" data-x="close">✕</button></div>' +
       '<div class="mbody"><p>' + m.brief + '</p>' +
-      (elite ? '<div class="variant elite"><span>정예 부대</span><b>적 체력 +1 · 1기 추가</b> · 승리 시 스크랩 2배, 보너스 유물</div>' : '') +
+      (elite ? (function () {
+        var af = E.eliteAffix(run.seed, m.id);
+        return '<div class="variant elite"><span>정예 부대</span><b>적 체력 +1 · ' + af.name + '</b> — ' + af.desc + ' · 승리 시 스크랩 2배, 보너스 유물</div>';
+      })() : '') +
       '<div class="objrow" style="margin-top:.5rem"><span class="dot"></span>목표 · ' + m.turns + '턴 버티기</div>' +
       '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>보너스 · ' + m.objective.text + '</div>' +
       (m.alts && m.alts.length ? '<div class="objrow" style="margin-top:.3rem"><span class="dot"></span>지형 배치 ' + (E.layoutOf(run.seed, m) ? 'B' : 'A') + ' — 시드별로 달라집니다</div>' : '') +
@@ -4953,6 +4991,7 @@ window.SS = window.SS || {};
   /* ---------------- 전투 시작 ---------------- */
   function startBattle(missionId, opts) {
     opts = opts || {};
+    if (opts.elite) opts.noVariant = true;
     st = E.newBattle(run, missionId, opts);
     sel = null; armed = null; pending = null; busy = false;
     show('scr-battle');
@@ -5058,6 +5097,11 @@ window.SS = window.SS || {};
   function renderHUD() {
     var sec = D.SECTORS[st.sector];
     document.querySelector('.hud-sec').textContent = run.daily ? 'DAILY CHALLENGE' : sec.sub + (run.ascension ? ' · 위험도 ' + run.ascension : '');
+    var elb = document.getElementById('msElite');
+    if (elb) {
+      elb.style.display = st.elite ? '' : 'none';
+      if (st.elite) elb.textContent = '정예' + (st.eliteAffix ? ' · ' + st.eliteAffix.name : '');
+    }
     document.querySelector('.hud-mis').textContent = (run.daily ? (run.endless ? '무한 방어' : '오늘의 도전') + (run.dailyMod ? ' · ' + (D.DAILY_MODS.filter(function (m) { return m.id === run.dailyMod; })[0] || {}).name : '') : sec.name + ' · ' + st.mission.name);
     var p = '';
     for (var i = 0; i < st.maxGridPower; i++) {
@@ -5592,6 +5636,9 @@ window.SS = window.SS || {};
       else if (has('kill')) navigator.vibrate(25);
     }
     if (has('chain')) setTimeout(function () { SS.audio.play('chain'); }, 120);
+    if (has('ignite')) setTimeout(function () { SS.audio.play('ignite'); }, 160);
+    if (has('hazard')) setTimeout(function () { SS.audio.play('splash'); }, 180);
+    if (has('breakwall')) setTimeout(function () { SS.audio.play('break'); }, 150);
   }
 
   function showBossIntro(mission) {
@@ -6023,9 +6070,19 @@ window.SS = window.SS || {};
     return run.shopStock[key];
   }
 
+  function shopUpgrade() {
+    run.shopStock = run.shopStock || {};
+    var key = 'up:' + run.sector + ':' + run.node;
+    if (run.shopStock[key] === undefined) {
+      var ups = availableUpgrades();
+      run.shopStock[key] = ups.length ? { kind: 'upgrade', sid: ups[0].sid, lv: ups[0].lv } : null;
+    }
+    return run.shopStock[key];
+  }
+
   function showShop() {
     var stock = shopStock();
-    var ups = availableUpgrades();
+    var upStock = shopUpgrade();
     var html = '<div class="mhead"><div><div class="mtitle"><small>SCRAP SHOP</small>스크랩 상점</div></div>' +
       '<div class="scrap-badge"><b>◈ ' + (run.scrap || 0) + '</b></div></div>' +
       '<div class="mbody"><p>모은 스크랩으로 보급품을 삽니다. 전투 없이 지나가는 노드입니다.</p>' +
@@ -6041,7 +6098,7 @@ window.SS = window.SS || {};
     });
     var servs = [
       { id: 'repair', label: '코어 수리 +' + repairAmount(), desc: '코어 방어막을 ' + repairAmount() + ' 회복합니다.', price: servPrice(D.SHOP.repair.scrap) },
-      { id: 'upgrade', label: '스킬 강화 — ' + (ups.length ? D.SKILLS[ups[0].sid].name : '가능한 스킬 없음'), desc: ups.length ? D.SKILLS[ups[0].sid].text || ('Lv.' + (ups[0].lv + 1) + ' · ' + D.SKILLS[ups[0].sid].lv[ups[0].lv].text) : '분대 스킬이 모두 최대 단계입니다.', price: servPrice(D.SHOP.upgrade.scrap), off: !ups.length },
+      { id: 'upgrade', label: '스킬 강화 — ' + (upStock ? D.SKILLS[upStock.sid].name : '가능한 스킬 없음'), desc: upStock ? ('Lv.' + (upStock.lv + 1) + ' · ' + D.SKILLS[upStock.sid].lv[upStock.lv].text) : '분대 스킬이 모두 최대 단계입니다.', price: servPrice(D.SHOP.upgrade.scrap), off: !upStock },
       { id: 'maxcore', label: '동력 증설 · 최대 방어막 +1', desc: '코어 최대 방어막이 늘고 즉시 1 회복됩니다.', price: servPrice(D.SHOP.maxcore.scrap) }
     ];
     servs.forEach(function (s) {
@@ -6066,7 +6123,7 @@ window.SS = window.SS || {};
         price = servPrice(D.SHOP.repair.scrap);
         o = { kind: 'repair', amount: repairAmount() };
       } else if (kind === 'upgrade') {
-        var up = availableUpgrades()[0];
+        var up = shopUpgrade();
         if (!up) return;
         price = servPrice(D.SHOP.upgrade.scrap);
         o = up;
@@ -6083,6 +6140,8 @@ window.SS = window.SS || {};
       if (kind === 'relic') {
         var arr = run.shopStock[run.sector + ':' + run.node];
         arr.splice(idx, 1);
+      } else if (kind === 'upgrade') {
+        run.shopStock['up:' + run.sector + ':' + run.node] = null;
       }
       persistRunNow();
       closeModal();
@@ -6479,6 +6538,7 @@ window.SS = window.SS || {};
       '<div class="switch"><span>효과음 음량</span><button class="btn small" id="sw-sfxvol">' + ['작게', '보통', '크게'][save.sfxVol || 1] + '</button></div>' +
       '<div class="switch"><span>화면 연출</span><button class="btn small" id="sw-motion">' + (save.reduceMotion ? '간단히' : '풍부히') + '</button></div>' +
       '<div class="switch"><span>진동 <small>모바일</small></span><button class="btn small" id="sw-haptic">' + (save.haptics !== false ? '켜짐' : '꺼짐') + '</button></div>' +
+      (run ? '<div class="switch"><span>진행 중인 작전 <small>' + (run.mode === 'rush' ? '보스 러시 ' + Math.min(4, (run.rushRound || 0) + 1) + '/4' : (D.SECTORS[Math.min(run.sector, D.SECTORS.length - 1)].name)) + '</small></span><button class="btn small danger" id="sw-abandon">포기</button></div>' : '') +
       '<div class="switch"><span>진행 기록</span><button class="btn small danger" id="sw-reset">초기화</button></div>' +
       '<div class="tipbox">조작 · 파일럿을 탭해 선택 → 이동 칸을 탭해 이동 → 스킬을 탭하고 대상 칸을 탭하면 예상 결과가 표시됩니다. 실행을 누르면 적용되고, 되돌리기로 언제든 취소할 수 있습니다. 키보드: Z 되돌리기 · Enter 턴 종료 · Tab 기체 전환 · M 음소거</div>' +
       '</div><div class="mfoot"><button class="btn primary" data-x="close">닫기</button></div>');
@@ -6513,6 +6573,20 @@ window.SS = window.SS || {};
       save.haptics = !(save.haptics !== false); persist();
       this.textContent = save.haptics ? '켜짐' : '꺼짐';
       if (save.haptics && navigator.vibrate) navigator.vibrate(30);
+    };
+    var ab = box.querySelector('#sw-abandon');
+    if (ab) ab.onclick = function () {
+      modal('<div class="mhead"><div class="mtitle"><small>ABANDON</small>작전 포기</div></div>' +
+        '<div class="mbody"><p>지금 작전을 포기하면 이번 런의 진행(유물·스크랩·숙련)이 모두 사라집니다. 저장된 이어하기 기록도 삭제됩니다.</p></div>' +
+        '<div class="mfoot"><button class="btn ghost" data-x="close">계속하기</button><button class="btn danger" data-x="yes">포기</button></div>',
+        {
+          yes: function () {
+            closeModal(); clearRunSave();
+            run = null; st = null;
+            show('scr-title'); initTitle();
+            flash('작전을 포기했습니다');
+          }
+        });
     };
     box.querySelector('#sw-reset').onclick = function () {
       if (!confirm('도감·업적·기록을 모두 지웁니다. 계속할까요?')) return;
@@ -6561,7 +6635,7 @@ window.SS = window.SS || {};
       ['..._..', '.i..i.', '..##..', '.~..~.', '.=..=.', '..C...']
     ];
     var map = maps[Math.floor(rnd() * maps.length) % maps.length].slice();
-    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster', 'sniper', 'swarmer', 'turret', 'leech', 'stalker'];
+    var pool = ['needler', 'slammer', 'charger', 'beam', 'reaver', 'drone', 'welder', 'shield', 'buster', 'sniper', 'swarmer', 'turret', 'leech', 'stalker', 'smog', 'shard'];
     var enemies = [], tries = 0;
     while (enemies.length < (isEndless ? 5 : 4) && tries++ < 80) {
       var x = Math.floor(rnd() * 6), y = Math.floor(rnd() * 3);
@@ -6583,6 +6657,7 @@ window.SS = window.SS || {};
     if (!exist) D.MISSIONS.push(def);
     else { exist.map = map; exist.enemies = enemies; exist.turns = def.turns; exist.name = def.name; }
     run = {
+      v: 2, mode: isEndless ? 'endless' : 'daily', paths: {}, prof: {}, scrap: 0, hpBonus: 0,
       seed: seed, sector: 0, node: 0, gridPower: 12, maxGridPower: 12,
       relics: [], upgrades: {}, squad: ['ram', 'hook', 'swap', 'nova'], cleared: [],
       stats: { kills: 0, collisions: 0, hazardKills: 0, blockSpawn: 0, losses: 0, battles: 0 }, daily: true, endless: isEndless,

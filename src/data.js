@@ -4,7 +4,7 @@
 window.SS = window.SS || {};
 (function () {
   var D = SS.data = {};
-  D.VERSION = '3.0.0';
+  D.VERSION = '3.1.0';
 
   D.DIR = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   D.DIRNAME = ['북쪽', '동쪽', '남쪽', '서쪽'];
@@ -344,7 +344,7 @@ window.SS = window.SS || {};
     magboots: { id: 'magboots', name: '자기 장화', icon: 'magboots', tier: 1, desc: '파일럿이 적에게 밀려나지 않습니다.', tone: 'amber' },
     coil: { id: 'coil', name: '스파크 코일', icon: 'coil', tier: 3, desc: '모든 스킬 충전 횟수 +1.', tone: 'violet' },
     scout: { id: 'scout', name: '정찰 드론', icon: 'scout', tier: 1, desc: '첫 턴에 모든 파일럿의 이동력 +1.', tone: 'green' },
-    capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', tier: 1, desc: '전투를 마칠 때마다 코어 내구도 +1.', tone: 'cyan' },
+    capacitor: { id: 'capacitor', name: '과충전 축전지', icon: 'capacitor', tier: 1, desc: '전투를 마칠 때마다 코어 방어막 +1.', tone: 'cyan' },
     tether: { id: 'tether', name: '강화 사슬', icon: 'tether', tier: 2, desc: '끌어오는 거리가 1칸 늘어납니다.', tone: 'violet' },
     bombkit: { id: 'bombkit', name: '격발 장치', icon: 'bombkit', tier: 1, desc: '배럴 폭발 피해가 1 증가합니다.', tone: 'amber' },
     plating: { id: 'plating', name: '경량 장갑', icon: 'plating', tier: 1, desc: '모든 파일럿의 최대 체력 +1.', tone: 'green' },
@@ -523,6 +523,13 @@ window.SS = window.SS || {};
     { id: 'rush', name: '러시 훈련', desc: '보스 러시 시작 방어막 +2', max: 2, cost: [14, 26], icon: '☠' }
   ];
   D.SHARDS = { win: 1, elite: 2, boss: 3, clear: 15, rushClear: 10, rushRound: 1 };
+
+  /* 정예 부대 특성 — 기본(체력 +1)에 하나가 더 붙는다 */
+  D.ELITE = [
+    { id: 'encircle', name: '포위망', desc: '적 1기 추가 배치' },
+    { id: 'overcharge', name: '과충전', desc: '적 예고선 피해 +1' },
+    { id: 'swarm', name: '증식', desc: '전투 시작 시 스크랩 미트 2기' }
+  ];
 
   /* ---------------- 보스 러시 ---------------- */
   D.RUSH = ['s1c', 's2c', 's3c', 's4c'];

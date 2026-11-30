@@ -77,6 +77,13 @@
     barrels: { id: 'barrels', name: '폭발물', desc: '폭발 배럴 2개가 추가됩니다.' }
   };
 
+  function eliteAffix(seed, missionId) {
+    var h = 0;
+    for (var i = 0; i < missionId.length; i++) h = (h * 31 + missionId.charCodeAt(i)) | 0;
+    var r = mulberry32((seed * 13 + h) | 0)();
+    return D.ELITE[Math.floor(r * D.ELITE.length) % D.ELITE.length];
+  }
+
   function variantOf(seed, missionId, isBoss) {
     if (isBoss || missionId === 's1a') return null;
     var h = 0, i;
@@ -283,7 +290,22 @@
     }
     st.log.push({ turn: 1, text: '전투 개시 — ' + st.turns + '턴을 버티세요.' });
     if (st.elite) {
+      var af = eliteAffix(run.seed, m.id);
+      st.eliteAffix = af;
       foes(st).forEach(function (u) { u.maxHp += 1; u.hp += 1; });
+      if (af.id === 'overcharge') { st.eliteDmg = 1; st.log.push({ turn: 1, text: '정예 특성 — 과충전 (예고선 피해 +1)' }); }
+      if (af.id === 'swarm') {
+        var swR = mulberry32((st.rng + 9091) | 0), freeS = [];
+        for (var sy2 = 0; sy2 < H; sy2++) for (var sx2 = 0; sx2 < W; sx2++) {
+          if (!D.TILES[tileAt(st, sx2, sy2)].pass) continue;
+          if (unitAt(st, sx2, sy2) || isCoreAt(st, sx2, sy2)) continue;
+          if (Math.abs(sx2 - st.core.x) + Math.abs(sy2 - st.core.y) < 3) continue;
+          freeS.push({ x: sx2, y: sy2 });
+        }
+        freeS.sort(function () { return swR() - 0.5; });
+        freeS.slice(0, 2).forEach(function (q) { var mu = spawnEnemy(st, 'mite', q.x, q.y); chooseTelegraph(st, mu); });
+        st.log.push({ turn: 1, text: '정예 특성 — 증식 (스크랩 미트 2기)' });
+      }
       var rndE = mulberry32((st.rng + 5150) | 0), freeE = [];
       for (var ey = 0; ey < H; ey++) for (var ex = 0; ex < W; ex++) {
         if (!D.TILES[tileAt(st, ex, ey)].pass) continue;
@@ -297,7 +319,7 @@
           : st.sector === 2 ? ['reaver', 'leech', 'stalker']
             : st.sector === 3 ? ['turret', 'sniper', 'reaver'] : ['shard', 'smog', 'warden'];
       var typE = poolE[Math.floor(rndE() * poolE.length) % poolE.length];
-      if (freeE.length) {
+      if (freeE.length && (!st.eliteAffix || st.eliteAffix.id === 'encircle')) {
         var exU = spawnEnemy(st, typE, freeE[0].x, freeE[0].y);
         exU.maxHp += 1; exU.hp += 1;
         chooseTelegraph(st, exU);
@@ -1008,7 +1030,8 @@
       }
     }
     var ascBonus = (!e.boss && st.ascDmg) ? st.ascDmg : 0;
-    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg + ascBonus, push: base.push || 0, dir: 2 };
+    var elBonus = (!e.boss && st.eliteDmg) ? st.eliteDmg : 0;
+    var tg = { uid: e.uid, shape: base.shape, len: base.len, dmg: base.dmg + ascBonus + elBonus, push: base.push || 0, dir: 2 };
     if (e.enraged) tg.enraged = true;
     var best = nearestTarget(st, e);
     if (base.shape === 'line' && !canHit(st, e, tg, best)) best = nearestAlly(st, e) || best;
@@ -1419,7 +1442,7 @@
     dirTo: dirTo, isCoreAt: isCoreAt, setTile: setTile, mulberry32: mulberry32, hasSpawn: hasSpawn, forecast: forecast,
     variantOf: variantOf, VARIANTS: VARIANTS, layoutOf: layoutOf,
     spawnBarrel: spawnBarrel, explode: explode, VARIANTS2: null,
-    igniteTile: igniteTile, tickBurns: tickBurns, lavaDmg: lavaDmg, atkDmg: atkDmg
+    igniteTile: igniteTile, tickBurns: tickBurns, lavaDmg: lavaDmg, atkDmg: atkDmg, eliteAffix: eliteAffix
   };
 
   // 스폰용 약한 적
